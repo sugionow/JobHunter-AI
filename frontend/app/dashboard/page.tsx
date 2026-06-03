@@ -1,20 +1,5 @@
-const dashboardSections = [
-  {
-    label: "Saved jobs",
-    value: "0",
-    hint: "Waiting for the first scraper sync",
-  },
-  {
-    label: "Search profiles",
-    value: "0",
-    hint: "Laravel, backend, remote, sponsorship",
-  },
-  {
-    label: "Applications",
-    value: "0",
-    hint: "Semi auto apply history will show up here",
-  },
-];
+import { SearchProfilePanel } from "@/components/dashboard/search-profile-panel";
+import { SessionOverview } from "@/components/dashboard/session-overview";
 
 export default function DashboardPage() {
   return (
@@ -45,19 +30,11 @@ export default function DashboardPage() {
           </div>
         </section>
 
-        <section className="grid gap-4 md:grid-cols-3">
-          {dashboardSections.map((section) => (
-            <article key={section.label} className="card rounded-[1.75rem] p-6">
-              <p className="text-sm font-medium uppercase tracking-[0.22em] text-muted">
-                {section.label}
-              </p>
-              <p className="mt-5 text-5xl font-semibold">{section.value}</p>
-              <p className="mt-4 text-sm leading-7 text-muted">{section.hint}</p>
-            </article>
-          ))}
+        <section className="grid gap-4 lg:grid-cols-[0.9fr_1.1fr]">
+          <SessionOverview />
+          <SearchProfilePanel />
         </section>
       </div>
     </main>
   );
 }
-
