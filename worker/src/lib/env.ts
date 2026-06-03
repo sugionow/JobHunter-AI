@@ -7,6 +7,7 @@ export type WorkerEnv = {
   dryRun: boolean;
   seekKeywords: string[];
   seekLocation: string;
+  seekMaxResults: number;
 };
 
 function requireEnv(name: string) {
@@ -36,6 +37,7 @@ export function loadWorkerEnv(): WorkerEnv {
       .map((keyword) => keyword.trim())
       .filter(Boolean),
     seekLocation: process.env.SEEK_LOCATION ?? "Australia",
+    seekMaxResults: Number(process.env.SEEK_MAX_RESULTS ?? "12"),
   };
 }
 

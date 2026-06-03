@@ -17,6 +17,7 @@ export async function ingestJobs(input: IngestJobsInput) {
     dryRun: false,
     seekKeywords: [],
     seekLocation: "",
+    seekMaxResults: 0,
   });
 
   const supabase = createSupabaseAdminClient(
