@@ -81,3 +81,9 @@ a {
   border: 1px solid rgba(24, 35, 15, 0.1);
   background: rgba(255, 255, 255, 0.7);
 }
+
+.hero-shell {
+  background:
+    radial-gradient(circle at top left, rgba(213, 231, 181, 0.45), transparent 34%),
+    linear-gradient(135deg, rgba(255, 255, 255, 0.92), rgba(255, 250, 241, 0.78));
+}

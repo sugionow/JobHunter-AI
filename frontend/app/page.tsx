@@ -31,17 +31,23 @@ export default function Home() {
     "Remote, sponsorship, and skill filters",
   ];
 
+  const stats = [
+    { value: "3", label: "target platforms" },
+    { value: "1", label: "shared dashboard" },
+    { value: "Semi", label: "auto apply mode" },
+  ];
+
   return (
     <main className="grain min-h-screen px-5 py-6 sm:px-8 lg:px-12">
       <div className="mx-auto flex max-w-7xl flex-col gap-6">
-        <section className="card overflow-hidden rounded-[2rem]">
+        <section className="card hero-shell overflow-hidden rounded-[2rem]">
           <div className="grid gap-10 px-6 py-8 sm:px-8 lg:grid-cols-[1.3fr_0.9fr] lg:px-10 lg:py-10">
             <div className="space-y-8">
               <div className="flex flex-wrap items-center gap-3 text-sm">
                 <span className="pill rounded-full px-4 py-2 font-medium">
                   JobHunter AI MVP
                 </span>
-                <span className="rounded-full bg-accent px-4 py-2 font-medium text-[#f5efe4]">
+                <span className="rounded-full bg-accent px-4 py-2 font-medium text-white shadow-[0_14px_36px_rgba(24,35,15,0.28)]">
                   Vercel + Supabase + Worker
                 </span>
               </div>
@@ -63,7 +69,7 @@ export default function Home() {
 
               <div className="flex flex-col gap-3 sm:flex-row">
                 <a
-                  className="inline-flex items-center justify-center rounded-full bg-accent px-6 py-3 text-sm font-semibold text-[#f5efe4] transition-transform duration-200 hover:-translate-y-0.5"
+                  className="inline-flex items-center justify-center rounded-full bg-accent px-6 py-3 text-sm font-semibold text-white shadow-[0_18px_40px_rgba(24,35,15,0.26)] transition-transform duration-200 hover:-translate-y-0.5"
                   href="/auth"
                 >
                   Start with Auth
@@ -75,9 +81,23 @@ export default function Home() {
                   Next Build Targets
                 </a>
               </div>
+
+              <div className="grid max-w-2xl gap-3 sm:grid-cols-3">
+                {stats.map((stat) => (
+                  <div
+                    key={stat.label}
+                    className="rounded-[1.4rem] border border-border bg-white/72 px-4 py-4"
+                  >
+                    <p className="text-2xl font-semibold text-accent">{stat.value}</p>
+                    <p className="mt-1 text-xs font-medium uppercase tracking-[0.18em] text-muted">
+                      {stat.label}
+                    </p>
+                  </div>
+                ))}
+              </div>
             </div>
 
-            <div className="card rounded-[1.75rem] bg-surface-strong p-6">
+            <div className="card rounded-[1.75rem] bg-surface-strong p-6 shadow-[0_26px_70px_rgba(24,35,15,0.10)]">
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm font-medium text-muted">Initial focus</p>
@@ -97,7 +117,7 @@ export default function Home() {
                 {trackedRoles.map((role) => (
                   <div
                     key={role}
-                    className="flex items-center justify-between rounded-2xl border border-border bg-white/80 px-4 py-3"
+                    className="flex items-center justify-between rounded-2xl border border-border bg-white/88 px-4 py-3"
                   >
                     <span className="font-medium">{role}</span>
                     <span className="text-sm text-muted">Tracked</span>
@@ -113,8 +133,8 @@ export default function Home() {
           className="grid gap-4 md:grid-cols-3"
         >
           {pipeline.map((item, index) => (
-            <article key={item.title} className="card rounded-[1.75rem] p-6">
-              <div className="mb-6 flex h-11 w-11 items-center justify-center rounded-2xl bg-accent text-sm font-semibold text-[#f5efe4]">
+            <article key={item.title} className="card rounded-[1.75rem] p-6 transition-transform duration-200 hover:-translate-y-1">
+              <div className="mb-6 flex h-11 w-11 items-center justify-center rounded-2xl bg-accent text-sm font-semibold text-white shadow-[0_16px_30px_rgba(24,35,15,0.22)]">
                 0{index + 1}
               </div>
               <h2 className="text-2xl font-semibold">{item.title}</h2>
@@ -137,7 +157,7 @@ export default function Home() {
               {priorities.map((item) => (
                 <div
                   key={item}
-                  className="flex items-start gap-4 rounded-2xl border border-border bg-white/70 px-4 py-4"
+                  className="flex items-start gap-4 rounded-2xl border border-border bg-white/78 px-4 py-4"
                 >
                   <span className="mt-1 h-2.5 w-2.5 rounded-full bg-highlight" />
                   <p className="text-sm leading-7 text-accent">{item}</p>
@@ -182,7 +202,7 @@ export default function Home() {
                 flows.
               </p>
               <a
-                className="mt-4 inline-flex items-center text-sm font-semibold text-accent"
+                className="mt-4 inline-flex items-center rounded-full bg-accent px-4 py-2 text-sm font-semibold text-white shadow-[0_12px_30px_rgba(24,35,15,0.18)]"
                 href="/dashboard"
               >
                 Preview dashboard placeholder

@@ -4,6 +4,8 @@ import { useEffect, useState, useTransition } from "react";
 
 import { useOptionalSupabase } from "@/hooks/use-optional-supabase";
 import { getSupabaseUser } from "@/lib/supabase/auth";
+import { PanelHeader } from "@/components/dashboard/panel-header";
+import { PanelNote } from "@/components/dashboard/panel-note";
 
 type CvRecord = {
   id: string;
@@ -208,19 +210,11 @@ export function CvUploadPanel() {
 
   return (
     <section className="card rounded-[1.75rem] p-6 sm:p-8">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="text-sm font-medium uppercase tracking-[0.22em] text-muted">
-            CV management
-          </p>
-          <h2 className="mt-2 text-3xl font-semibold">
-            Upload the resume files you want ready for semi auto apply
-          </h2>
-        </div>
-        <span className="rounded-full bg-white/70 px-4 py-2 text-sm font-medium text-muted">
-          Bucket: cv-uploads
-        </span>
-      </div>
+      <PanelHeader
+        eyebrow="CV management"
+        title="Upload the resume files you want ready for semi auto apply"
+        badge="Bucket: cv-uploads"
+      />
 
       <form className="mt-8 grid gap-4 lg:grid-cols-[1fr_auto]" onSubmit={handleUpload}>
         <label className="block">
@@ -244,10 +238,10 @@ export function CvUploadPanel() {
         </button>
       </form>
 
-      <div className="mt-6 rounded-[1.5rem] border border-dashed border-border bg-white/60 p-4 text-sm leading-7 text-muted">
+      <PanelNote>
         {feedback ??
           "Files are stored under the current user's folder in Supabase Storage and mirrored in public.cvs."}
-      </div>
+      </PanelNote>
 
       <div className="mt-6 grid gap-3">
         {cvFiles.length === 0 ? (
@@ -258,7 +252,7 @@ export function CvUploadPanel() {
           cvFiles.map((cv) => (
             <article
               key={cv.id}
-              className="flex flex-col gap-4 rounded-[1.5rem] border border-border bg-white/75 px-4 py-5 lg:flex-row lg:items-center lg:justify-between"
+              className="flex flex-col gap-4 rounded-[1.5rem] border border-border bg-white/78 px-4 py-5 shadow-[0_14px_34px_rgba(24,35,15,0.04)] lg:flex-row lg:items-center lg:justify-between"
             >
               <div>
                 <div className="flex flex-wrap items-center gap-2">

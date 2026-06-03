@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState, useTransition } from "react";
 
 import { useOptionalSupabase } from "@/hooks/use-optional-supabase";
 import { getSupabaseUser } from "@/lib/supabase/auth";
+import { PanelHeader } from "@/components/dashboard/panel-header";
+import { PanelNote } from "@/components/dashboard/panel-note";
 
 type JobRecord = {
   id: string;
@@ -41,7 +43,7 @@ export function JobsFeedPanel() {
   const [jobs, setJobs] = useState<JobRecord[]>([]);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
-  const [locationFilter, setLocationFilter] = useState("Australia");
+  const [locationFilter, setLocationFilter] = useState("");
   const [remoteOnly, setRemoteOnly] = useState(false);
   const [sponsorshipOnly, setSponsorshipOnly] = useState(false);
   const [userId, setUserId] = useState<string | null>(null);
@@ -199,24 +201,16 @@ export function JobsFeedPanel() {
 
   return (
     <section className="card rounded-[1.75rem] p-6 sm:p-8">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="text-sm font-medium uppercase tracking-[0.22em] text-muted">
-            Jobs feed
-          </p>
-          <h2 className="mt-2 text-3xl font-semibold">
-            Fresh listings from the scraper pipeline will land here
-          </h2>
-        </div>
-        <span className="rounded-full bg-white/70 px-4 py-2 text-sm font-medium text-muted">
-          Table: jobs
-        </span>
-      </div>
+      <PanelHeader
+        eyebrow="Jobs feed"
+        title="Fresh listings from the scraper pipeline will land here"
+        badge="Table: jobs"
+      />
 
-      <div className="mt-6 rounded-[1.5rem] border border-dashed border-border bg-white/60 p-4 text-sm leading-7 text-muted">
+      <PanelNote>
         {feedback ??
           "This panel reads the newest jobs from public.jobs and is ready for worker ingestion."}
-      </div>
+      </PanelNote>
 
       <div className="mt-6 grid gap-4 rounded-[1.5rem] border border-border bg-white/60 p-4 lg:grid-cols-[1.2fr_1fr_auto_auto]">
         <label className="block">
@@ -239,7 +233,7 @@ export function JobsFeedPanel() {
             className="w-full rounded-2xl border border-border bg-white/80 px-4 py-3 outline-none transition-colors focus:border-accent"
             value={locationFilter}
             onChange={(event) => setLocationFilter(event.target.value)}
-            placeholder="Australia"
+            placeholder="Australia or Remote"
           />
         </label>
 
@@ -273,7 +267,7 @@ export function JobsFeedPanel() {
           type="button"
           onClick={() => {
             setSearchTerm("");
-            setLocationFilter("Australia");
+            setLocationFilter("");
             setRemoteOnly(false);
             setSponsorshipOnly(false);
           }}
@@ -297,9 +291,9 @@ export function JobsFeedPanel() {
           filteredJobs.map((job) => (
             <article
               key={job.id}
-              className="rounded-[1.5rem] border border-border bg-white/75 p-5"
+              className="rounded-[1.5rem] border border-border bg-white/78 p-5 shadow-[0_16px_40px_rgba(24,35,15,0.05)]"
             >
-              <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+              <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
                 <div className="max-w-3xl">
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="text-xl font-semibold">{job.title}</h3>
@@ -328,26 +322,28 @@ export function JobsFeedPanel() {
                   </p>
                 </div>
 
-                <a
-                  className="inline-flex items-center justify-center rounded-full border border-border bg-white/80 px-5 py-3 text-sm font-semibold text-accent"
-                  href={job.apply_url}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  Open apply URL
-                </a>
-                <button
-                  className="inline-flex items-center justify-center rounded-full bg-accent px-5 py-3 text-sm font-semibold text-[#f5efe4] disabled:cursor-not-allowed disabled:opacity-70"
-                  type="button"
-                  onClick={() => handleSaveJob(job)}
-                  disabled={isPending || Boolean(savedApplications[job.id])}
-                >
-                  {savedApplications[job.id]
-                    ? `Tracked: ${savedApplications[job.id].status}`
-                    : isPending
-                      ? "Saving..."
-                      : "Save to tracker"}
-                </button>
+                <div className="flex flex-col gap-3 sm:flex-row lg:flex-col">
+                  <a
+                    className="inline-flex items-center justify-center rounded-full border border-border bg-white/84 px-5 py-3 text-sm font-semibold text-accent shadow-[0_10px_24px_rgba(24,35,15,0.05)]"
+                    href={job.apply_url}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Open apply URL
+                  </a>
+                  <button
+                    className="inline-flex items-center justify-center rounded-full bg-accent px-5 py-3 text-sm font-semibold text-white shadow-[0_16px_34px_rgba(24,35,15,0.16)] disabled:cursor-not-allowed disabled:opacity-70"
+                    type="button"
+                    onClick={() => handleSaveJob(job)}
+                    disabled={isPending || Boolean(savedApplications[job.id])}
+                  >
+                    {savedApplications[job.id]
+                      ? `Tracked: ${savedApplications[job.id].status}`
+                      : isPending
+                        ? "Saving..."
+                        : "Save to tracker"}
+                  </button>
+                </div>
               </div>
             </article>
           ))

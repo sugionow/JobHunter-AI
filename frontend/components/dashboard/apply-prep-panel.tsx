@@ -4,6 +4,8 @@ import { useEffect, useState, useTransition } from "react";
 
 import { useOptionalSupabase } from "@/hooks/use-optional-supabase";
 import { getSupabaseUser } from "@/lib/supabase/auth";
+import { PanelHeader } from "@/components/dashboard/panel-header";
+import { PanelNote } from "@/components/dashboard/panel-note";
 
 type PrepCv = {
   id: string;
@@ -214,24 +216,16 @@ export function ApplyPrepPanel() {
 
   return (
     <section className="card rounded-[1.75rem] p-6 sm:p-8">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="text-sm font-medium uppercase tracking-[0.22em] text-muted">
-            Apply prep
-          </p>
-          <h2 className="mt-2 text-3xl font-semibold">
-            Finalize CV choice and review checks before the last submit click
-          </h2>
-        </div>
-        <span className="rounded-full bg-white/70 px-4 py-2 text-sm font-medium text-muted">
-          Semi-auto handoff
-        </span>
-      </div>
+      <PanelHeader
+        eyebrow="Apply prep"
+        title="Finalize CV choice and review checks before the last submit click"
+        badge="Semi-auto handoff"
+      />
 
-      <div className="mt-6 rounded-[1.5rem] border border-dashed border-border bg-white/60 p-4 text-sm leading-7 text-muted">
+      <PanelNote>
         {feedback ??
           "This panel prepares a tracked application for the manual final-submit stage."}
-      </div>
+      </PanelNote>
 
       <div className="mt-6 grid gap-4 lg:grid-cols-[0.9fr_1.1fr]">
         <div className="space-y-4">
@@ -273,7 +267,7 @@ export function ApplyPrepPanel() {
             </select>
           </label>
 
-          <div className="rounded-[1.5rem] border border-border bg-white/70 p-5">
+          <div className="rounded-[1.5rem] border border-border bg-white/78 p-5 shadow-[0_14px_34px_rgba(24,35,15,0.04)]">
             <p className="text-xs font-medium uppercase tracking-[0.22em] text-muted">
               Selected role
             </p>
@@ -289,7 +283,7 @@ export function ApplyPrepPanel() {
           </div>
         </div>
 
-        <div className="rounded-[1.5rem] border border-border bg-white/70 p-5">
+        <div className="rounded-[1.5rem] border border-border bg-white/78 p-5 shadow-[0_14px_34px_rgba(24,35,15,0.04)]">
           <p className="text-xs font-medium uppercase tracking-[0.22em] text-muted">
             Readiness checklist
           </p>

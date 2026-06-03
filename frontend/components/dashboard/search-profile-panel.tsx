@@ -4,6 +4,8 @@ import { useEffect, useState, useTransition } from "react";
 
 import { useOptionalSupabase } from "@/hooks/use-optional-supabase";
 import { getSupabaseUser } from "@/lib/supabase/auth";
+import { PanelHeader } from "@/components/dashboard/panel-header";
+import { PanelNote } from "@/components/dashboard/panel-note";
 
 type SearchProfileRecord = {
   id: string;
@@ -138,19 +140,11 @@ export function SearchProfilePanel() {
 
   return (
     <section className="card rounded-[1.75rem] p-6 sm:p-8">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="text-sm font-medium uppercase tracking-[0.22em] text-muted">
-            Job search profile
-          </p>
-          <h2 className="mt-2 text-3xl font-semibold">
-            Save the keywords your scraper should care about
-          </h2>
-        </div>
-        <span className="rounded-full bg-white/70 px-4 py-2 text-sm font-medium text-muted">
-          Last 5 profiles
-        </span>
-      </div>
+      <PanelHeader
+        eyebrow="Job search profile"
+        title="Save the keywords your scraper should care about"
+        badge="Last 5 profiles"
+      />
 
       <form className="mt-8 grid gap-4" onSubmit={handleSubmit}>
         <label className="block">
@@ -233,10 +227,10 @@ export function SearchProfilePanel() {
         </button>
       </form>
 
-      <div className="mt-6 rounded-[1.5rem] border border-dashed border-border bg-white/60 p-4 text-sm leading-7 text-muted">
+      <PanelNote>
         {feedback ??
           "Once connected to a real Supabase project, this form writes directly to public.job_search_profiles."}
-      </div>
+      </PanelNote>
 
       <div className="mt-6 grid gap-3">
         {profiles.length === 0 ? (
@@ -247,7 +241,7 @@ export function SearchProfilePanel() {
           profiles.map((profile) => (
             <article
               key={profile.id}
-              className="rounded-[1.5rem] border border-border bg-white/75 px-4 py-5"
+              className="rounded-[1.5rem] border border-border bg-white/78 px-4 py-5 shadow-[0_14px_34px_rgba(24,35,15,0.04)]"
             >
               <div className="flex flex-wrap items-center gap-2">
                 <h3 className="text-lg font-semibold">{profile.title}</h3>

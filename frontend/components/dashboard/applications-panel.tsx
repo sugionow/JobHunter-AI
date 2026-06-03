@@ -4,6 +4,8 @@ import { useEffect, useState, useTransition } from "react";
 
 import { useOptionalSupabase } from "@/hooks/use-optional-supabase";
 import { getSupabaseUser } from "@/lib/supabase/auth";
+import { PanelHeader } from "@/components/dashboard/panel-header";
+import { PanelNote } from "@/components/dashboard/panel-note";
 
 type ApplicationRecord = {
   id: string;
@@ -173,24 +175,16 @@ export function ApplicationsPanel() {
 
   return (
     <section className="card rounded-[1.75rem] p-6 sm:p-8">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="text-sm font-medium uppercase tracking-[0.22em] text-muted">
-            Application tracker
-          </p>
-          <h2 className="mt-2 text-3xl font-semibold">
-            Move shortlisted jobs from saved to ready-to-apply
-          </h2>
-        </div>
-        <span className="rounded-full bg-white/70 px-4 py-2 text-sm font-medium text-muted">
-          Table: applications
-        </span>
-      </div>
+      <PanelHeader
+        eyebrow="Application tracker"
+        title="Move shortlisted jobs from saved to ready-to-apply"
+        badge="Table: applications"
+      />
 
-      <div className="mt-6 rounded-[1.5rem] border border-dashed border-border bg-white/60 p-4 text-sm leading-7 text-muted">
+      <PanelNote>
         {feedback ??
           "Use the jobs feed to save a role first, then manage its progress here."}
-      </div>
+      </PanelNote>
 
       <div className="mt-6 grid gap-3">
         {applications.length === 0 ? (
@@ -201,7 +195,7 @@ export function ApplicationsPanel() {
           applications.map((application) => (
             <article
               key={application.id}
-              className="rounded-[1.5rem] border border-border bg-white/75 p-5"
+              className="rounded-[1.5rem] border border-border bg-white/78 p-5 shadow-[0_14px_34px_rgba(24,35,15,0.04)]"
             >
               <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
                 <div className="max-w-3xl">

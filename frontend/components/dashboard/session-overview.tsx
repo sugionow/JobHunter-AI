@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 
 import { useOptionalSupabase } from "@/hooks/use-optional-supabase";
 import { getSupabaseUser } from "@/lib/supabase/auth";
+import { PanelHeader } from "@/components/dashboard/panel-header";
+import { PanelNote } from "@/components/dashboard/panel-note";
 
 export function SessionOverview() {
   const router = useRouter();
@@ -24,7 +26,7 @@ export function SessionOverview() {
     async function loadUser() {
       if (!supabase) {
         setFeedback(
-          "Add frontend/.env.local values to enable session-aware dashboard data."
+          "Add values in frontend/.env.local, then follow docs/SUPABASE_SETUP.md to enable real dashboard data."
         );
         return;
       }
@@ -92,7 +94,7 @@ export function SessionOverview() {
 
     if (!supabase) {
       setFeedback(
-        "Missing Supabase environment variables. Add them in frontend/.env.local first."
+        "Missing Supabase environment variables. Fill frontend/.env.local first, then restart the dev server."
       );
       return;
     }
@@ -112,12 +114,10 @@ export function SessionOverview() {
 
   return (
     <section className="card rounded-[1.75rem] p-6 sm:p-8">
-      <p className="text-sm font-medium uppercase tracking-[0.22em] text-muted">
-        Session overview
-      </p>
-      <h2 className="mt-2 text-3xl font-semibold">
-        Keep auth simple while the data flows come online
-      </h2>
+      <PanelHeader
+        eyebrow="Session overview"
+        title="Keep auth simple while the data flows come online"
+      />
 
       <div className="mt-8 grid gap-4 sm:grid-cols-3">
         {[
@@ -139,7 +139,7 @@ export function SessionOverview() {
         ].map((item) => (
           <article
             key={item.label}
-            className="rounded-[1.5rem] border border-border bg-white/70 p-5"
+            className="rounded-[1.5rem] border border-border bg-white/76 p-5 shadow-[0_14px_34px_rgba(24,35,15,0.05)]"
           >
             <p className="text-sm font-medium uppercase tracking-[0.18em] text-muted">
               {item.label}
@@ -150,7 +150,7 @@ export function SessionOverview() {
         ))}
       </div>
 
-      <div className="mt-6 rounded-[1.5rem] border border-dashed border-border bg-white/60 p-5">
+      <PanelNote>
         <p className="text-xs font-medium uppercase tracking-[0.22em] text-muted">
           Current auth state
         </p>
@@ -161,15 +161,20 @@ export function SessionOverview() {
           {feedback ??
             "Use the auth page first, then return here to start creating search profiles."}
         </p>
+        {!email ? (
+          <p className="mt-3 text-xs font-medium uppercase tracking-[0.18em] text-muted">
+            Setup reference: docs/SUPABASE_SETUP.md
+          </p>
+        ) : null}
         <button
-          className="mt-5 inline-flex items-center justify-center rounded-full border border-border bg-white/80 px-5 py-3 text-sm font-semibold text-accent disabled:cursor-not-allowed disabled:opacity-70"
+          className="mt-5 inline-flex items-center justify-center rounded-full border border-border bg-white/86 px-5 py-3 text-sm font-semibold text-accent shadow-[0_10px_24px_rgba(24,35,15,0.06)] disabled:cursor-not-allowed disabled:opacity-70"
           type="button"
           onClick={handleSignOut}
           disabled={isPending || !email}
         >
           {isPending ? "Signing out..." : "Sign out"}
         </button>
-      </div>
+      </PanelNote>
     </section>
   );
 }

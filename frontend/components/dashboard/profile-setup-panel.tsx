@@ -4,6 +4,8 @@ import { useEffect, useState, useTransition } from "react";
 
 import { useOptionalSupabase } from "@/hooks/use-optional-supabase";
 import { getSupabaseUser } from "@/lib/supabase/auth";
+import { PanelHeader } from "@/components/dashboard/panel-header";
+import { PanelNote } from "@/components/dashboard/panel-note";
 
 type ProfileRecord = {
   id: string;
@@ -126,19 +128,11 @@ export function ProfileSetupPanel() {
 
   return (
     <section className="card rounded-[1.75rem] p-6 sm:p-8">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="text-sm font-medium uppercase tracking-[0.22em] text-muted">
-            Profile setup
-          </p>
-          <h2 className="mt-2 text-3xl font-semibold">
-            Save the basics your job search workflow needs
-          </h2>
-        </div>
-        <span className="rounded-full bg-white/70 px-4 py-2 text-sm font-medium text-muted">
-          Table: profiles
-        </span>
-      </div>
+      <PanelHeader
+        eyebrow="Profile setup"
+        title="Save the basics your job search workflow needs"
+        badge="Table: profiles"
+      />
 
       <form className="mt-8 grid gap-4" onSubmit={handleSave}>
         <label className="block">
@@ -174,12 +168,12 @@ export function ProfileSetupPanel() {
         </button>
       </form>
 
-      <div className="mt-6 rounded-[1.5rem] border border-dashed border-border bg-white/60 p-4 text-sm leading-7 text-muted">
+      <PanelNote>
         {feedback ??
           "The first authenticated visit bootstraps a profiles row automatically using the Supabase user id."}
-      </div>
+      </PanelNote>
 
-      <div className="mt-6 rounded-[1.5rem] border border-border bg-white/75 p-5">
+      <div className="mt-6 rounded-[1.5rem] border border-border bg-white/78 p-5 shadow-[0_14px_34px_rgba(24,35,15,0.04)]">
         <p className="text-xs font-medium uppercase tracking-[0.22em] text-muted">
           Current profile snapshot
         </p>

@@ -17,6 +17,10 @@ pnpm-debug.log*
 .env
 .env.*
 !.env.example
+.env.local
+.env*.local
+frontend/.env.local
+worker/.env
 .npm-cache/
 
 # OS / editor
@@ -27,6 +31,7 @@ Thumbs.db
 
 # Supabase / local tooling
 .supabase/
+.vercel/
 
 # Uploaded or generated temp files
 tmp/
