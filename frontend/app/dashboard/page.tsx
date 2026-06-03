@@ -1,3 +1,4 @@
+import { ApplicationsPanel } from "@/components/dashboard/applications-panel";
 import { CvUploadPanel } from "@/components/dashboard/cv-upload-panel";
 import { JobsFeedPanel } from "@/components/dashboard/jobs-feed-panel";
 import { ProfileSetupPanel } from "@/components/dashboard/profile-setup-panel";
@@ -45,6 +46,10 @@ export default function DashboardPage() {
 
         <section>
           <JobsFeedPanel />
+        </section>
+
+        <section>
+          <ApplicationsPanel />
         </section>
       </div>
     </main>

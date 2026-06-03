@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 
 import {
   createBrowserSupabaseClient,
@@ -18,6 +18,12 @@ type JobRecord = {
   remote_flag: boolean;
   sponsorship_flag: boolean;
   scraped_at: string;
+};
+
+type ApplicationLookup = {
+  id: string;
+  job_id: string;
+  status: string;
 };
 
 function formatDate(value: string) {
@@ -43,6 +49,11 @@ export function JobsFeedPanel() {
   const [locationFilter, setLocationFilter] = useState("Australia");
   const [remoteOnly, setRemoteOnly] = useState(false);
   const [sponsorshipOnly, setSponsorshipOnly] = useState(false);
+  const [userId, setUserId] = useState<string | null>(null);
+  const [savedApplications, setSavedApplications] = useState<
+    Record<string, ApplicationLookup>
+  >({});
+  const [isPending, startTransition] = useTransition();
 
   useEffect(() => {
     let ignore = false;
@@ -54,6 +65,22 @@ export function JobsFeedPanel() {
         );
         return;
       }
+
+      const {
+        data: { user },
+        error: userError,
+      } = await supabase.auth.getUser();
+
+      if (ignore) {
+        return;
+      }
+
+      if (userError) {
+        setFeedback(userError.message);
+        return;
+      }
+
+      setUserId(user?.id ?? null);
 
       const { data, error } = await supabase
         .from("jobs")
@@ -73,6 +100,33 @@ export function JobsFeedPanel() {
       }
 
       setJobs((data ?? []) as JobRecord[]);
+
+      if (!user) {
+        return;
+      }
+
+      const { data: applicationData, error: applicationError } = await supabase
+        .from("applications")
+        .select("id, job_id, status")
+        .eq("user_id", user.id);
+
+      if (ignore) {
+        return;
+      }
+
+      if (applicationError) {
+        setFeedback(applicationError.message);
+        return;
+      }
+
+      const lookup = Object.fromEntries(
+        ((applicationData ?? []) as ApplicationLookup[]).map((application) => [
+          application.job_id,
+          application,
+        ])
+      );
+
+      setSavedApplications(lookup);
     }
 
     void loadJobs();
@@ -81,6 +135,44 @@ export function JobsFeedPanel() {
       ignore = true;
     };
   }, [supabase]);
+
+  function handleSaveJob(job: JobRecord) {
+    setFeedback(null);
+
+    if (!supabase || !userId) {
+      setFeedback("Sign in first to save a job into the tracker.");
+      return;
+    }
+
+    if (savedApplications[job.id]) {
+      setFeedback("This job is already saved in your tracker.");
+      return;
+    }
+
+    startTransition(async () => {
+      const { data, error } = await supabase
+        .from("applications")
+        .insert({
+          user_id: userId,
+          job_id: job.id,
+          status: "saved",
+        })
+        .select("id, job_id, status")
+        .single();
+
+      if (error) {
+        setFeedback(error.message);
+        return;
+      }
+
+      const next = data as ApplicationLookup;
+      setSavedApplications((current) => ({
+        ...current,
+        [job.id]: next,
+      }));
+      setFeedback("Job saved to application tracker.");
+    });
+  }
 
   const filteredJobs = useMemo(() => {
     const normalizedSearch = searchTerm.trim().toLowerCase();
@@ -245,13 +337,25 @@ export function JobsFeedPanel() {
                 </div>
 
                 <a
-                  className="inline-flex items-center justify-center rounded-full bg-accent px-5 py-3 text-sm font-semibold text-[#f5efe4]"
+                  className="inline-flex items-center justify-center rounded-full border border-border bg-white/80 px-5 py-3 text-sm font-semibold text-accent"
                   href={job.apply_url}
                   target="_blank"
                   rel="noreferrer"
                 >
                   Open apply URL
                 </a>
+                <button
+                  className="inline-flex items-center justify-center rounded-full bg-accent px-5 py-3 text-sm font-semibold text-[#f5efe4] disabled:cursor-not-allowed disabled:opacity-70"
+                  type="button"
+                  onClick={() => handleSaveJob(job)}
+                  disabled={isPending || Boolean(savedApplications[job.id])}
+                >
+                  {savedApplications[job.id]
+                    ? `Tracked: ${savedApplications[job.id].status}`
+                    : isPending
+                      ? "Saving..."
+                      : "Save to tracker"}
+                </button>
               </div>
             </article>
           ))
