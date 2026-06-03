@@ -16,6 +16,11 @@ export function SessionOverview() {
   );
   const [email, setEmail] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [metrics, setMetrics] = useState({
+    jobs: "0",
+    profiles: "0",
+    applications: "0",
+  });
   const [isPending, startTransition] = useTransition();
 
   useEffect(() => {
@@ -44,6 +49,43 @@ export function SessionOverview() {
       }
 
       setEmail(user?.email ?? null);
+
+      const [{ count: jobsCount, error: jobsError }, { count: profilesCount, error: profilesError }, { count: applicationsCount, error: applicationsError }] =
+        await Promise.all([
+          supabase.from("jobs").select("*", { count: "exact", head: true }),
+          user
+            ? supabase
+                .from("job_search_profiles")
+                .select("*", { count: "exact", head: true })
+                .eq("user_id", user.id)
+            : Promise.resolve({ count: 0, error: null }),
+          user
+            ? supabase
+                .from("applications")
+                .select("*", { count: "exact", head: true })
+                .eq("user_id", user.id)
+            : Promise.resolve({ count: 0, error: null }),
+        ]);
+
+      if (ignore) {
+        return;
+      }
+
+      if (jobsError || profilesError || applicationsError) {
+        setFeedback(
+          jobsError?.message ||
+            profilesError?.message ||
+            applicationsError?.message ||
+            null
+        );
+        return;
+      }
+
+      setMetrics({
+        jobs: String(jobsCount ?? 0),
+        profiles: String(profilesCount ?? 0),
+        applications: String(applicationsCount ?? 0),
+      });
     }
 
     void loadUser();
@@ -89,17 +131,17 @@ export function SessionOverview() {
         {[
           {
             label: "Saved jobs",
-            value: "0",
+            value: metrics.jobs,
             hint: "Will fill from worker ingestion",
           },
           {
             label: "Profiles",
-            value: "Live",
+            value: metrics.profiles,
             hint: "Connects to job_search_profiles",
           },
           {
             label: "Applications",
-            value: "0",
+            value: metrics.applications,
             hint: "Tracking table already modeled",
           },
         ].map((item) => (

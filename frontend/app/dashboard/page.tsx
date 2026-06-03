@@ -1,4 +1,5 @@
 import { CvUploadPanel } from "@/components/dashboard/cv-upload-panel";
+import { JobsFeedPanel } from "@/components/dashboard/jobs-feed-panel";
 import { ProfileSetupPanel } from "@/components/dashboard/profile-setup-panel";
 import { SearchProfilePanel } from "@/components/dashboard/search-profile-panel";
 import { SessionOverview } from "@/components/dashboard/session-overview";
@@ -40,6 +41,10 @@ export default function DashboardPage() {
         <section className="grid gap-4 lg:grid-cols-[1.1fr_0.9fr]">
           <SearchProfilePanel />
           <CvUploadPanel />
+        </section>
+
+        <section>
+          <JobsFeedPanel />
         </section>
       </div>
     </main>
