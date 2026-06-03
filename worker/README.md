@@ -6,6 +6,7 @@ Worker ini dipakai untuk scraping lowongan dan nanti untuk semi auto apply.
 
 - TypeScript worker entry point
 - Seek scraper baseline dengan Playwright
+- Mock job seeding untuk menghidupkan dashboard lebih cepat
 - Supabase ingestion service ke tabel `jobs`
 - Dry-run mode untuk aman saat awal development
 
@@ -25,10 +26,22 @@ npm install
 npm run dev
 npm run check
 npm run build
+npm run seed:mock
+```
+
+## Example mock seed
+
+Untuk benar-benar mengisi tabel `jobs` di Supabase:
+
+```bash
+WORKER_PLATFORM=mock
+WORKER_DRY_RUN=false
+npm run seed:mock
 ```
 
 ## Notes
 
-- Default mode adalah `WORKER_DRY_RUN=true`
+- Default mode adalah `WORKER_PLATFORM=mock`
+- Untuk benar-benar mengisi Supabase, ubah `WORKER_DRY_RUN=false`
 - Worker saat ini fokus ke `Seek`
 - Setelah pipeline stabil, modul `auto-apply` bisa dikembangkan terpisah

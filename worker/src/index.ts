@@ -1,16 +1,17 @@
+import "dotenv/config";
+
 import { loadWorkerEnv } from "./lib/env.js";
 import { ingestJobs } from "./services/job-ingest.js";
+import { getMockJobs } from "./services/mock-jobs.js";
 import { createSeekScraper } from "./scrapers/seek/seek-scraper.js";
 
 async function main() {
   const env = loadWorkerEnv();
 
-  if (env.platform !== "seek") {
-    throw new Error(`Unsupported platform: ${env.platform}`);
-  }
-
-  const scraper = createSeekScraper(env);
-  const jobs = await scraper.scrape();
+  const jobs =
+    env.platform === "mock"
+      ? getMockJobs()
+      : await createSeekScraper(env).scrape();
 
   console.log(`[worker] scraped ${jobs.length} jobs from ${env.platform}`);
 
@@ -37,4 +38,3 @@ main().catch((error: unknown) => {
   console.error(message);
   process.exitCode = 1;
 });
-

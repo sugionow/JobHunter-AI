@@ -13,7 +13,7 @@ export async function ingestJobs(input: IngestJobsInput) {
   assertSupabaseEnv({
     supabaseUrl: input.supabaseUrl,
     supabaseServiceRoleKey: input.supabaseServiceRoleKey,
-    platform: "seek",
+    platform: "mock",
     dryRun: false,
     seekKeywords: [],
     seekLocation: "",
@@ -54,4 +54,3 @@ export async function ingestJobs(input: IngestJobsInput) {
 
   return { upsertedCount: payload.length };
 }
-

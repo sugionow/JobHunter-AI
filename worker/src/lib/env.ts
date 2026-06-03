@@ -1,4 +1,4 @@
-export type WorkerPlatform = "seek";
+export type WorkerPlatform = "seek" | "mock";
 
 export type WorkerEnv = {
   supabaseUrl: string;
@@ -20,9 +20,9 @@ function requireEnv(name: string) {
 }
 
 export function loadWorkerEnv(): WorkerEnv {
-  const platform = (process.env.WORKER_PLATFORM ?? "seek") as WorkerPlatform;
+  const platform = (process.env.WORKER_PLATFORM ?? "mock") as WorkerPlatform;
 
-  if (platform !== "seek") {
+  if (platform !== "seek" && platform !== "mock") {
     throw new Error(`Unsupported WORKER_PLATFORM value: ${platform}`);
   }
 
@@ -52,4 +52,3 @@ export function assertSupabaseEnv(env: WorkerEnv) {
     requireEnv("SUPABASE_SERVICE_ROLE_KEY");
   }
 }
-

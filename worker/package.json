@@ -7,10 +7,12 @@
     "build": "tsc -p tsconfig.json",
     "check": "tsc --noEmit -p tsconfig.json",
     "dev": "tsx src/index.ts",
-    "scrape:seek": "tsx src/index.ts"
+    "scrape:seek": "tsx src/index.ts",
+    "seed:mock": "tsx src/index.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.107.0",
+    "dotenv": "^17.4.2",
     "playwright": "^1.54.2"
   },
   "devDependencies": {
@@ -19,4 +21,3 @@
     "typescript": "^5.9.2"
   }
 }
-
