@@ -17,6 +17,7 @@ pnpm-debug.log*
 .env
 .env.*
 !.env.example
+.npm-cache/
 
 # OS / editor
 .DS_Store
@@ -42,4 +43,3 @@ storage/framework/cache/
 storage/framework/sessions/
 storage/framework/testing/
 storage/framework/views/
-
