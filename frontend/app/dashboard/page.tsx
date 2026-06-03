@@ -1,4 +1,5 @@
 import { ApplicationsPanel } from "@/components/dashboard/applications-panel";
+import { ApplyPrepPanel } from "@/components/dashboard/apply-prep-panel";
 import { CoverLetterPanel } from "@/components/dashboard/cover-letter-panel";
 import { CvUploadPanel } from "@/components/dashboard/cv-upload-panel";
 import { JobsFeedPanel } from "@/components/dashboard/jobs-feed-panel";
@@ -55,6 +56,10 @@ export default function DashboardPage() {
 
         <section>
           <CoverLetterPanel />
+        </section>
+
+        <section>
+          <ApplyPrepPanel />
         </section>
       </div>
     </main>
