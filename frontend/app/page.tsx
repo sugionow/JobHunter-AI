@@ -64,9 +64,9 @@ export default function Home() {
               <div className="flex flex-col gap-3 sm:flex-row">
                 <a
                   className="inline-flex items-center justify-center rounded-full bg-accent px-6 py-3 text-sm font-semibold text-[#f5efe4] transition-transform duration-200 hover:-translate-y-0.5"
-                  href="#pipeline"
+                  href="/auth"
                 >
-                  View MVP Pipeline
+                  Start with Auth
                 </a>
                 <a
                   className="inline-flex items-center justify-center rounded-full border border-border bg-white/60 px-6 py-3 text-sm font-semibold text-accent transition-colors hover:bg-white"
@@ -181,6 +181,12 @@ export default function Home() {
                 Connect Supabase auth, then add job search profile and CV upload
                 flows.
               </p>
+              <a
+                className="mt-4 inline-flex items-center text-sm font-semibold text-accent"
+                href="/dashboard"
+              >
+                Preview dashboard placeholder
+              </a>
             </div>
           </article>
         </section>
