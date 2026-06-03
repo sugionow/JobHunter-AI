@@ -1,11 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 
-import {
-  createBrowserSupabaseClient,
-  isSupabaseConfigured,
-} from "@/lib/supabase/client";
+import { useOptionalSupabase } from "@/hooks/use-optional-supabase";
+import { getSupabaseUser } from "@/lib/supabase/auth";
 
 type DraftProfile = {
   full_name: string | null;
@@ -67,10 +65,7 @@ function buildDraft(profile: DraftProfile | null, application: DraftApplication 
 }
 
 export function CoverLetterPanel() {
-  const supabase = useMemo(
-    () => (isSupabaseConfigured() ? createBrowserSupabaseClient() : null),
-    []
-  );
+  const supabase = useOptionalSupabase();
   const [applications, setApplications] = useState<DraftApplication[]>([]);
   const [profile, setProfile] = useState<DraftProfile | null>(null);
   const [selectedApplicationId, setSelectedApplicationId] = useState("");
@@ -94,10 +89,7 @@ export function CoverLetterPanel() {
         return;
       }
 
-      const {
-        data: { user },
-        error: userError,
-      } = await supabase.auth.getUser();
+      const { user, error: userError } = await getSupabaseUser(supabase);
 
       if (ignore) {
         return;

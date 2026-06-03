@@ -1,11 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 
-import {
-  createBrowserSupabaseClient,
-  isSupabaseConfigured,
-} from "@/lib/supabase/client";
+import { useOptionalSupabase } from "@/hooks/use-optional-supabase";
+import { getSupabaseUser } from "@/lib/supabase/auth";
 
 type ProfileRecord = {
   id: string;
@@ -14,10 +12,7 @@ type ProfileRecord = {
 };
 
 export function ProfileSetupPanel() {
-  const supabase = useMemo(
-    () => (isSupabaseConfigured() ? createBrowserSupabaseClient() : null),
-    []
-  );
+  const supabase = useOptionalSupabase();
   const [profile, setProfile] = useState<ProfileRecord | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
   const [fullName, setFullName] = useState("");
@@ -36,10 +31,7 @@ export function ProfileSetupPanel() {
         return;
       }
 
-      const {
-        data: { user },
-        error: userError,
-      } = await supabase.auth.getUser();
+      const { user, error: userError } = await getSupabaseUser(supabase);
 
       if (ignore) {
         return;

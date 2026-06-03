@@ -1,11 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 
-import {
-  createBrowserSupabaseClient,
-  isSupabaseConfigured,
-} from "@/lib/supabase/client";
+import { useOptionalSupabase } from "@/hooks/use-optional-supabase";
+import { getSupabaseUser } from "@/lib/supabase/auth";
 
 type SearchProfileRecord = {
   id: string;
@@ -25,10 +23,7 @@ function splitCsv(value: string) {
 }
 
 export function SearchProfilePanel() {
-  const supabase = useMemo(
-    () => (isSupabaseConfigured() ? createBrowserSupabaseClient() : null),
-    []
-  );
+  const supabase = useOptionalSupabase();
   const [userId, setUserId] = useState<string | null>(null);
   const [profiles, setProfiles] = useState<SearchProfileRecord[]>([]);
   const [title, setTitle] = useState("Backend Developer");
@@ -51,10 +46,7 @@ export function SearchProfilePanel() {
         return;
       }
 
-      const {
-        data: { user },
-        error: userError,
-      } = await supabase.auth.getUser();
+      const { user, error: userError } = await getSupabaseUser(supabase);
 
       if (ignore) {
         return;

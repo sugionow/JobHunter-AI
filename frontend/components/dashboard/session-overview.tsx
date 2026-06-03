@@ -1,19 +1,14 @@
 "use client";
 
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 
-import {
-  createBrowserSupabaseClient,
-  isSupabaseConfigured,
-} from "@/lib/supabase/client";
+import { useOptionalSupabase } from "@/hooks/use-optional-supabase";
+import { getSupabaseUser } from "@/lib/supabase/auth";
 
 export function SessionOverview() {
   const router = useRouter();
-  const supabase = useMemo(
-    () => (isSupabaseConfigured() ? createBrowserSupabaseClient() : null),
-    []
-  );
+  const supabase = useOptionalSupabase();
   const [email, setEmail] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [metrics, setMetrics] = useState({
@@ -34,10 +29,7 @@ export function SessionOverview() {
         return;
       }
 
-      const {
-        data: { user },
-        error,
-      } = await supabase.auth.getUser();
+      const { user, error } = await getSupabaseUser(supabase);
 
       if (ignore) {
         return;

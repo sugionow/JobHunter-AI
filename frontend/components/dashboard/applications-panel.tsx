@@ -1,11 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 
-import {
-  createBrowserSupabaseClient,
-  isSupabaseConfigured,
-} from "@/lib/supabase/client";
+import { useOptionalSupabase } from "@/hooks/use-optional-supabase";
+import { getSupabaseUser } from "@/lib/supabase/auth";
 
 type ApplicationRecord = {
   id: string;
@@ -64,10 +62,7 @@ function formatDate(value: string | null) {
 }
 
 export function ApplicationsPanel() {
-  const supabase = useMemo(
-    () => (isSupabaseConfigured() ? createBrowserSupabaseClient() : null),
-    []
-  );
+  const supabase = useOptionalSupabase();
   const [applications, setApplications] = useState<ApplicationRecord[]>([]);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
@@ -84,10 +79,7 @@ export function ApplicationsPanel() {
         return;
       }
 
-      const {
-        data: { user },
-        error: userError,
-      } = await supabase.auth.getUser();
+      const { user, error: userError } = await getSupabaseUser(supabase);
 
       if (ignore) {
         return;
