@@ -5,7 +5,8 @@ import { useEffect, useState, useTransition } from "react";
 import { useOptionalSupabase } from "@/hooks/use-optional-supabase";
 import { getSupabaseUser } from "@/lib/supabase/auth";
 import { PanelHeader } from "@/components/dashboard/panel-header";
-import { PanelNote } from "@/components/dashboard/panel-note";
+import { PanelNote, type FeedbackState } from "@/components/dashboard/panel-note";
+import { useLanguage } from "@/components/providers/language-provider";
 
 type ApplicationRecord = {
   id: string;
@@ -47,13 +48,13 @@ const applicationStatuses: ApplicationRecord["status"][] = [
   "skipped",
 ];
 
-function formatDate(value: string | null) {
+function formatDate(value: string | null, locale: string, emptyText: string) {
   if (!value) {
-    return "Not applied yet";
+    return emptyText;
   }
 
   try {
-    return new Intl.DateTimeFormat("en-US", {
+    return new Intl.DateTimeFormat(locale, {
       month: "short",
       day: "numeric",
       year: "numeric",
@@ -65,8 +66,9 @@ function formatDate(value: string | null) {
 
 export function ApplicationsPanel() {
   const supabase = useOptionalSupabase();
+  const { lang, t } = useLanguage();
   const [applications, setApplications] = useState<ApplicationRecord[]>([]);
-  const [feedback, setFeedback] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<FeedbackState | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
@@ -75,9 +77,7 @@ export function ApplicationsPanel() {
 
     async function loadApplications() {
       if (!supabase) {
-        setFeedback(
-          "Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY to load application tracking."
-        );
+        setFeedback({ message: t.applications.missingEnv, tone: "error" });
         return;
       }
 
@@ -88,12 +88,12 @@ export function ApplicationsPanel() {
       }
 
       if (userError) {
-        setFeedback(userError.message);
+        setFeedback({ message: userError.message, tone: "error" });
         return;
       }
 
       if (!user) {
-        setFeedback("Sign in first to track saved and applied jobs.");
+        setFeedback({ message: t.applications.signInFirst, tone: "info" });
         return;
       }
 
@@ -113,7 +113,7 @@ export function ApplicationsPanel() {
       }
 
       if (error) {
-        setFeedback(error.message);
+        setFeedback({ message: error.message, tone: "error" });
         return;
       }
 
@@ -132,13 +132,13 @@ export function ApplicationsPanel() {
     return () => {
       ignore = true;
     };
-  }, [supabase]);
+  }, [supabase, t]);
 
   function handleStatusChange(id: string, status: ApplicationRecord["status"]) {
     setFeedback(null);
 
     if (!supabase || !userId) {
-      setFeedback("Sign in and configure Supabase first.");
+      setFeedback({ message: t.applications.signInAndConfigure, tone: "error" });
       return;
     }
 
@@ -153,7 +153,7 @@ export function ApplicationsPanel() {
         .eq("user_id", userId);
 
       if (error) {
-        setFeedback(error.message);
+        setFeedback({ message: error.message, tone: "error" });
         return;
       }
 
@@ -169,93 +169,116 @@ export function ApplicationsPanel() {
             : item
         )
       );
-      setFeedback("Application status updated.");
+      setFeedback({ message: t.applications.updated, tone: "success" });
     });
   }
 
   return (
-    <section className="card rounded-[1.75rem] p-6 sm:p-8">
+    <section className="panel-shell p-6 sm:p-8">
       <PanelHeader
-        eyebrow="Application tracker"
-        title="Move shortlisted jobs from saved to ready-to-apply"
-        badge="Table: applications"
+        eyebrow={t.applications.eyebrow}
+        title={t.applications.title}
+        badge={t.applications.badge}
       />
 
-      <PanelNote>
-        {feedback ??
-          "Use the jobs feed to save a role first, then manage its progress here."}
+      <PanelNote tone={feedback?.tone ?? "info"}>
+        {feedback?.message ?? t.applications.defaultFeedback}
       </PanelNote>
 
-      <div className="mt-6 grid gap-3">
+      <div className="mt-6">
         {applications.length === 0 ? (
-          <div className="rounded-[1.5rem] border border-border bg-white/60 px-4 py-6 text-sm leading-7 text-muted">
-            No tracked applications yet.
+          <div className="rounded-[1.25rem] border border-slate-200 bg-white px-4 py-6 text-sm leading-7 text-muted">
+            {t.applications.empty}
           </div>
         ) : (
-          applications.map((application) => (
-            <article
-              key={application.id}
-              className="rounded-[1.5rem] border border-border bg-white/78 p-5 shadow-[0_14px_34px_rgba(24,35,15,0.04)]"
-            >
-              <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-                <div className="max-w-3xl">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="text-xl font-semibold">
-                      {application.job?.title ?? "Unknown job"}
-                    </h3>
-                    <span className="pill rounded-full px-3 py-1 text-xs font-medium">
-                      {application.status}
-                    </span>
-                    {application.job?.source_platform ? (
-                      <span className="pill rounded-full px-3 py-1 text-xs font-medium">
-                        {application.job.source_platform}
-                      </span>
-                    ) : null}
-                  </div>
-                  <p className="mt-3 text-sm leading-7 text-muted">
-                    {application.job?.company ?? "Unknown company"}
-                    {application.job?.location
-                      ? ` | ${application.job.location}`
-                      : ""}
-                  </p>
-                  <p className="text-sm leading-7 text-muted">
-                    Applied: {formatDate(application.applied_at)}
-                  </p>
-                </div>
+          <div className="overflow-hidden rounded-[1.25rem] border border-slate-200 bg-white">
+            <div className="overflow-x-auto">
+              <table className="admin-table min-w-[860px]">
+                <thead className="bg-slate-50/90">
+                  <tr>
+                    <th>{t.applications.role}</th>
+                    <th>{t.applications.company}</th>
+                    <th>{t.applications.platform}</th>
+                    <th>{t.applications.status}</th>
+                    <th>{t.applications.applied}</th>
+                    <th>{t.applications.actions}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {applications.map((application) => (
+                    <tr key={application.id}>
+                      <td>
+                        <div className="min-w-[220px]">
+                          <p className="font-semibold text-foreground">
+                            {application.job?.title ?? t.common.unknownJob}
+                          </p>
+                          <p className="mt-1 text-sm text-muted">
+                            {application.job?.location ?? t.applications.locationNotSet}
+                          </p>
+                        </div>
+                      </td>
+                      <td>
+                        <p className="font-medium text-foreground">
+                          {application.job?.company ?? t.common.unknownCompany}
+                        </p>
+                      </td>
+                      <td>
+                        <span className="pill rounded-full px-3 py-1 text-xs font-semibold text-blue-700">
+                          {application.job?.source_platform ?? t.common.notAvailable}
+                        </span>
+                      </td>
+                      <td>
+                        <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold capitalize text-slate-700">
+                          {t.applications.statuses[application.status]}
+                        </span>
+                      </td>
+                      <td>
+                        <p className="text-sm text-muted">
+                          {formatDate(
+                            application.applied_at,
+                            lang === "id" ? "id-ID" : "en-US",
+                            t.applications.notAppliedYet
+                          )}
+                        </p>
+                      </td>
+                      <td>
+                        <div className="flex min-w-[220px] flex-col gap-2">
+                          <select
+                            className="input-shell"
+                            value={application.status}
+                            onChange={(event) =>
+                              handleStatusChange(
+                                application.id,
+                                event.target.value as ApplicationRecord["status"]
+                              )
+                            }
+                            disabled={isPending}
+                          >
+                            {applicationStatuses.map((status) => (
+                              <option key={status} value={status}>
+                                {t.applications.statuses[status]}
+                              </option>
+                            ))}
+                          </select>
 
-                <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-                  <select
-                    className="rounded-full border border-border bg-white/80 px-4 py-3 text-sm font-medium text-accent outline-none"
-                    value={application.status}
-                    onChange={(event) =>
-                      handleStatusChange(
-                        application.id,
-                        event.target.value as ApplicationRecord["status"]
-                      )
-                    }
-                    disabled={isPending}
-                  >
-                    {applicationStatuses.map((status) => (
-                      <option key={status} value={status}>
-                        {status}
-                      </option>
-                    ))}
-                  </select>
-
-                  {application.job?.apply_url ? (
-                    <a
-                      className="inline-flex items-center justify-center rounded-full bg-accent px-5 py-3 text-sm font-semibold text-[#f5efe4]"
-                      href={application.job.apply_url}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      Open apply URL
-                    </a>
-                  ) : null}
-                </div>
-              </div>
-            </article>
-          ))
+                          {application.job?.apply_url ? (
+                            <a
+                            className="btn-primary px-4 py-2.5"
+                            href={application.job.apply_url}
+                              target="_blank"
+                              rel="noreferrer"
+                            >
+                              {t.applications.openApplyUrl}
+                            </a>
+                          ) : null}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
         )}
       </div>
     </section>

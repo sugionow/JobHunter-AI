@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
 function getSupabaseEnv() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -13,7 +14,13 @@ export function isSupabaseConfigured() {
   return Boolean(url && anonKey);
 }
 
+let browserClient: SupabaseClient | null = null;
+
 export function createBrowserSupabaseClient() {
+  if (browserClient) {
+    return browserClient;
+  }
+
   const { url, anonKey } = getSupabaseEnv();
 
   if (!url || !anonKey) {
@@ -22,5 +29,7 @@ export function createBrowserSupabaseClient() {
     );
   }
 
-  return createClient(url, anonKey);
+  browserClient = createClient(url, anonKey);
+
+  return browserClient;
 }

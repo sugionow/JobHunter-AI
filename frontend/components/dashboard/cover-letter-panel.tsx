@@ -5,7 +5,8 @@ import { useEffect, useState, useTransition } from "react";
 import { useOptionalSupabase } from "@/hooks/use-optional-supabase";
 import { getSupabaseUser } from "@/lib/supabase/auth";
 import { PanelHeader } from "@/components/dashboard/panel-header";
-import { PanelNote } from "@/components/dashboard/panel-note";
+import { PanelNote, type FeedbackState } from "@/components/dashboard/panel-note";
+import { useLanguage } from "@/components/providers/language-provider";
 
 type DraftProfile = {
   full_name: string | null;
@@ -40,40 +41,53 @@ type RawDraftApplication = {
     | null;
 };
 
-function buildDraft(profile: DraftProfile | null, application: DraftApplication | null) {
+function fillTemplate(
+  template: string,
+  values: Record<string, string>
+) {
+  return template.replace(/\{(\w+)\}/g, (_, key: string) => values[key] ?? "");
+}
+
+function buildDraft(
+  profile: DraftProfile | null,
+  application: DraftApplication | null,
+  t: ReturnType<typeof useLanguage>["t"]
+) {
   if (!application?.job) {
     return "";
   }
 
-  const fullName = profile?.full_name || "Hiring Team";
-  const targetCountry = profile?.target_country || "your market";
+  const fullName = profile?.full_name || t.coverLetter.draftFallbackName;
+  const targetCountry = profile?.target_country || t.coverLetter.draftFallbackCountry;
   const role = application.job.title;
   const company = application.job.company;
+  const values = { company, role, targetCountry };
 
   return [
-    `Dear ${company} Hiring Team,`,
+    fillTemplate(t.coverLetter.draft.greeting, values),
     "",
-    `I am excited to apply for the ${role} opportunity at ${company}. My current job search is focused on ${targetCountry}, and I am especially interested in teams building reliable digital products with strong engineering ownership.`,
+    fillTemplate(t.coverLetter.draft.intro, values),
     "",
-    `I bring hands-on experience across backend development, product delivery, and cross-functional collaboration. I am particularly motivated by roles where I can contribute to implementation quality, improve systems over time, and support fast-moving teams with practical problem solving.`,
+    t.coverLetter.draft.body,
     "",
-    `What attracts me to this opportunity is the chance to contribute to ${company} while continuing to grow through real product challenges. I would welcome the opportunity to discuss how my background and working style could support your team.`,
+    fillTemplate(t.coverLetter.draft.closing, values),
     "",
-    `Thank you for your time and consideration.`,
+    t.coverLetter.draft.thanks,
     "",
-    `Best regards,`,
+    t.coverLetter.draft.regards,
     fullName,
   ].join("\n");
 }
 
 export function CoverLetterPanel() {
   const supabase = useOptionalSupabase();
+  const { t } = useLanguage();
   const [applications, setApplications] = useState<DraftApplication[]>([]);
   const [profile, setProfile] = useState<DraftProfile | null>(null);
   const [selectedApplicationId, setSelectedApplicationId] = useState("");
   const [draftText, setDraftText] = useState("");
   const [notes, setNotes] = useState("");
-  const [feedback, setFeedback] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<FeedbackState | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
@@ -85,9 +99,7 @@ export function CoverLetterPanel() {
 
     async function loadDraftData() {
       if (!supabase) {
-        setFeedback(
-          "Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY to enable cover letter drafts."
-        );
+        setFeedback({ message: t.coverLetter.missingEnv, tone: "error" });
         return;
       }
 
@@ -98,12 +110,12 @@ export function CoverLetterPanel() {
       }
 
       if (userError) {
-        setFeedback(userError.message);
+        setFeedback({ message: userError.message, tone: "error" });
         return;
       }
 
       if (!user) {
-        setFeedback("Sign in first to prepare cover letter drafts.");
+        setFeedback({ message: t.coverLetter.signInFirst, tone: "info" });
         return;
       }
 
@@ -132,7 +144,10 @@ export function CoverLetterPanel() {
       }
 
       if (profileError || applicationError) {
-        setFeedback(profileError?.message || applicationError?.message || null);
+        setFeedback({
+          message: profileError?.message || applicationError?.message || "",
+          tone: "error",
+        });
         return;
       }
 
@@ -150,7 +165,9 @@ export function CoverLetterPanel() {
       if (normalized.length > 0) {
         const first = normalized[0];
         setSelectedApplicationId(first.id);
-        setDraftText(first.cover_letter_text ?? buildDraft(profileData as DraftProfile | null, first));
+        setDraftText(
+          first.cover_letter_text ?? buildDraft(profileData as DraftProfile | null, first, t)
+        );
         setNotes(first.notes ?? "");
       }
     }
@@ -160,21 +177,19 @@ export function CoverLetterPanel() {
     return () => {
       ignore = true;
     };
-  }, [supabase]);
+  }, [supabase, t]);
 
   function handleGenerate() {
-    const nextDraft = buildDraft(profile, selectedApplication);
+    const nextDraft = buildDraft(profile, selectedApplication, t);
     setDraftText(nextDraft);
-    setFeedback("Draft regenerated from the selected job and profile.");
+    setFeedback({ message: t.coverLetter.regenerated, tone: "success" });
   }
 
   function handleApplicationChange(nextId: string) {
     setSelectedApplicationId(nextId);
     const nextApplication =
       applications.find((application) => application.id === nextId) ?? null;
-    setDraftText(
-      nextApplication?.cover_letter_text ?? buildDraft(profile, nextApplication)
-    );
+    setDraftText(nextApplication?.cover_letter_text ?? buildDraft(profile, nextApplication, t));
     setNotes(nextApplication?.notes ?? "");
   }
 
@@ -182,7 +197,7 @@ export function CoverLetterPanel() {
     setFeedback(null);
 
     if (!supabase || !userId || !selectedApplication) {
-      setFeedback("Choose an application and configure Supabase first.");
+      setFeedback({ message: t.coverLetter.signInAndConfigure, tone: "error" });
       return;
     }
 
@@ -201,7 +216,7 @@ export function CoverLetterPanel() {
         .eq("user_id", userId);
 
       if (error) {
-        setFeedback(error.message);
+        setFeedback({ message: error.message, tone: "error" });
         return;
       }
 
@@ -219,53 +234,50 @@ export function CoverLetterPanel() {
         )
       );
 
-      setFeedback("Cover letter draft saved to the application tracker.");
+      setFeedback({ message: t.coverLetter.saved, tone: "success" });
     });
   }
 
   return (
-    <section className="card rounded-[1.75rem] p-6 sm:p-8">
+    <section className="panel-shell p-6 sm:p-8">
       <PanelHeader
-        eyebrow="Cover letter draft"
-        title="Prepare a reusable draft before the semi auto apply handoff"
-        badge="Field: applications.cover_letter_text"
+        eyebrow={t.coverLetter.eyebrow}
+        title={t.coverLetter.title}
+        badge={t.coverLetter.badge}
       />
 
-      <PanelNote>
-        {feedback ??
-          "This starter generates a practical template from the selected job and your saved profile."}
+      <PanelNote tone={feedback?.tone ?? "info"}>
+        {feedback?.message ?? t.coverLetter.defaultFeedback}
       </PanelNote>
 
       <div className="mt-6 grid gap-4 lg:grid-cols-[0.9fr_1.1fr]">
         <div className="space-y-4">
           <label className="block">
-            <span className="mb-2 block text-sm font-medium text-accent">
-              Select application
-            </span>
+            <span className="form-label">{t.coverLetter.selectApplication}</span>
             <select
-              className="w-full rounded-2xl border border-border bg-white/80 px-4 py-3 text-sm outline-none"
+              className="input-shell"
               value={selectedApplicationId}
               onChange={(event) => handleApplicationChange(event.target.value)}
             >
-              <option value="">Choose a tracked application</option>
+              <option value="">{t.coverLetter.chooseTracked}</option>
               {applications.map((application) => (
                 <option key={application.id} value={application.id}>
-                  {application.job?.title ?? "Unknown role"} -{" "}
-                  {application.job?.company ?? "Unknown company"}
+                  {application.job?.title ?? t.common.unknownRole} -{" "}
+                  {application.job?.company ?? t.common.unknownCompany}
                 </option>
               ))}
             </select>
           </label>
 
-          <div className="rounded-[1.5rem] border border-border bg-white/78 p-5 shadow-[0_14px_34px_rgba(24,35,15,0.04)]">
-            <p className="text-xs font-medium uppercase tracking-[0.22em] text-muted">
-              Selected role
+          <div className="muted-card">
+            <p className="text-xs font-medium uppercase tracking-[0.16em] text-muted">
+              {t.coverLetter.selectedRole}
             </p>
             <p className="mt-3 text-lg font-semibold">
-              {selectedApplication?.job?.title ?? "No application selected"}
+              {selectedApplication?.job?.title ?? t.coverLetter.noSelection}
             </p>
             <p className="mt-2 text-sm leading-7 text-muted">
-              {selectedApplication?.job?.company ?? "Choose an application from the list"}
+              {selectedApplication?.job?.company ?? t.coverLetter.chooseFromList}
               {selectedApplication?.job?.location
                 ? ` | ${selectedApplication.job.location}`
                 : ""}
@@ -273,46 +285,42 @@ export function CoverLetterPanel() {
           </div>
 
           <label className="block">
-            <span className="mb-2 block text-sm font-medium text-accent">
-              Notes for tailoring
-            </span>
+            <span className="form-label">{t.coverLetter.notesLabel}</span>
             <textarea
-              className="min-h-36 w-full rounded-2xl border border-border bg-white/80 px-4 py-3 outline-none transition-colors focus:border-accent"
+              className="textarea-shell min-h-36"
               value={notes}
               onChange={(event) => setNotes(event.target.value)}
-              placeholder="Mention projects, stack fit, relocation intent, or why this company stands out."
+              placeholder={t.coverLetter.notesPlaceholder}
             />
           </label>
 
           <div className="flex flex-wrap gap-3">
             <button
-              className="inline-flex items-center justify-center rounded-full border border-border bg-white/80 px-5 py-3 text-sm font-semibold text-accent"
+              className="btn-secondary"
               type="button"
               onClick={handleGenerate}
               disabled={!selectedApplication}
             >
-              Regenerate template
+              {t.coverLetter.regenerate}
             </button>
             <button
-              className="inline-flex items-center justify-center rounded-full bg-accent px-5 py-3 text-sm font-semibold text-[#f5efe4] disabled:cursor-not-allowed disabled:opacity-70"
+              className="btn-primary"
               type="button"
               onClick={handleSave}
               disabled={isPending || !selectedApplication}
             >
-              {isPending ? "Saving..." : "Save draft"}
+              {isPending ? t.coverLetter.saving : t.coverLetter.saveDraft}
             </button>
           </div>
         </div>
 
         <label className="block">
-          <span className="mb-2 block text-sm font-medium text-accent">
-            Draft text
-          </span>
+          <span className="form-label">{t.coverLetter.draftText}</span>
           <textarea
-            className="min-h-[30rem] w-full rounded-[1.5rem] border border-border bg-white/80 px-4 py-4 font-mono text-sm leading-7 outline-none transition-colors focus:border-accent"
+            className="textarea-shell min-h-[30rem] font-mono leading-7"
             value={draftText}
             onChange={(event) => setDraftText(event.target.value)}
-            placeholder="Your generated cover letter draft will appear here."
+            placeholder={t.coverLetter.draftPlaceholder}
           />
         </label>
       </div>
