@@ -1,10 +1,24 @@
-type PanelNoteProps = {
-  children: React.ReactNode;
+export type FeedbackTone = "info" | "success" | "error";
+
+export type FeedbackState = {
+  message: string;
+  tone: FeedbackTone;
 };
 
-export function PanelNote({ children }: PanelNoteProps) {
+type PanelNoteProps = {
+  children: React.ReactNode;
+  tone?: FeedbackTone;
+};
+
+export function PanelNote({ children, tone = "info" }: PanelNoteProps) {
   return (
-    <div className="mt-6 rounded-[1.5rem] border border-dashed border-border bg-white/62 p-4 text-sm leading-7 text-muted">
+    <div className={`panel-note panel-note-${tone}`}>
+      <div className="panel-note-head">
+        <span className="panel-note-dot" />
+        <span className="panel-note-label">
+          {tone === "success" ? "Success" : tone === "error" ? "Error" : "Info"}
+        </span>
+      </div>
       {children}
     </div>
   );

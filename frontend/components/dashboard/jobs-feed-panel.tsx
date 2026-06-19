@@ -5,7 +5,8 @@ import { useEffect, useMemo, useState, useTransition } from "react";
 import { useOptionalSupabase } from "@/hooks/use-optional-supabase";
 import { getSupabaseUser } from "@/lib/supabase/auth";
 import { PanelHeader } from "@/components/dashboard/panel-header";
-import { PanelNote } from "@/components/dashboard/panel-note";
+import { PanelNote, type FeedbackState } from "@/components/dashboard/panel-note";
+import { useLanguage } from "@/components/providers/language-provider";
 
 type JobRecord = {
   id: string;
@@ -26,9 +27,9 @@ type ApplicationLookup = {
   status: string;
 };
 
-function formatDate(value: string) {
+function formatDate(value: string, locale: string) {
   try {
-    return new Intl.DateTimeFormat("en-US", {
+    return new Intl.DateTimeFormat(locale, {
       month: "short",
       day: "numeric",
       year: "numeric",
@@ -40,8 +41,9 @@ function formatDate(value: string) {
 
 export function JobsFeedPanel() {
   const supabase = useOptionalSupabase();
+  const { lang, t } = useLanguage();
   const [jobs, setJobs] = useState<JobRecord[]>([]);
-  const [feedback, setFeedback] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<FeedbackState | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [locationFilter, setLocationFilter] = useState("");
   const [remoteOnly, setRemoteOnly] = useState(false);
@@ -57,9 +59,7 @@ export function JobsFeedPanel() {
 
     async function loadJobs() {
       if (!supabase) {
-        setFeedback(
-          "Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY to load scraped jobs from Supabase."
-        );
+        setFeedback({ message: t.jobsFeed.missingEnv, tone: "error" });
         return;
       }
 
@@ -70,7 +70,7 @@ export function JobsFeedPanel() {
       }
 
       if (userError) {
-        setFeedback(userError.message);
+        setFeedback({ message: userError.message, tone: "error" });
         return;
       }
 
@@ -89,7 +89,7 @@ export function JobsFeedPanel() {
       }
 
       if (error) {
-        setFeedback(error.message);
+        setFeedback({ message: error.message, tone: "error" });
         return;
       }
 
@@ -109,7 +109,7 @@ export function JobsFeedPanel() {
       }
 
       if (applicationError) {
-        setFeedback(applicationError.message);
+        setFeedback({ message: applicationError.message, tone: "error" });
         return;
       }
 
@@ -128,18 +128,18 @@ export function JobsFeedPanel() {
     return () => {
       ignore = true;
     };
-  }, [supabase]);
+  }, [supabase, t]);
 
   function handleSaveJob(job: JobRecord) {
     setFeedback(null);
 
     if (!supabase || !userId) {
-      setFeedback("Sign in first to save a job into the tracker.");
+      setFeedback({ message: t.jobsFeed.signInFirst, tone: "error" });
       return;
     }
 
     if (savedApplications[job.id]) {
-      setFeedback("This job is already saved in your tracker.");
+      setFeedback({ message: t.jobsFeed.alreadySaved, tone: "info" });
       return;
     }
 
@@ -155,7 +155,7 @@ export function JobsFeedPanel() {
         .single();
 
       if (error) {
-        setFeedback(error.message);
+        setFeedback({ message: error.message, tone: "error" });
         return;
       }
 
@@ -164,7 +164,7 @@ export function JobsFeedPanel() {
         ...current,
         [job.id]: next,
       }));
-      setFeedback("Job saved to application tracker.");
+      setFeedback({ message: t.jobsFeed.saved, tone: "success" });
     });
   }
 
@@ -200,70 +200,70 @@ export function JobsFeedPanel() {
   }, [jobs, locationFilter, remoteOnly, searchTerm, sponsorshipOnly]);
 
   return (
-    <section className="card rounded-[1.75rem] p-6 sm:p-8">
+    <section className="panel-shell p-6 sm:p-8">
       <PanelHeader
-        eyebrow="Jobs feed"
-        title="Fresh listings from the scraper pipeline will land here"
-        badge="Table: jobs"
+        eyebrow={t.jobsFeed.eyebrow}
+        title={t.jobsFeed.title}
+        badge={t.jobsFeed.badge}
       />
 
-      <PanelNote>
-        {feedback ??
-          "This panel reads the newest jobs from public.jobs and is ready for worker ingestion."}
+      <PanelNote tone={feedback?.tone ?? "info"}>
+        {feedback?.message ?? t.jobsFeed.defaultFeedback}
       </PanelNote>
 
-      <div className="mt-6 grid gap-4 rounded-[1.5rem] border border-border bg-white/60 p-4 lg:grid-cols-[1.2fr_1fr_auto_auto]">
+      <div className="mt-6 grid gap-4 rounded-[1rem] border border-slate-200 bg-slate-50/85 p-4 lg:grid-cols-[1.2fr_1fr_auto_auto]">
         <label className="block">
-          <span className="mb-2 block text-sm font-medium text-accent">
-            Search title or company
+          <span className="mb-2 block text-sm font-medium text-foreground">
+            {t.jobsFeed.searchLabel}
           </span>
           <input
-            className="w-full rounded-2xl border border-border bg-white/80 px-4 py-3 outline-none transition-colors focus:border-accent"
+            className="input-shell"
             value={searchTerm}
             onChange={(event) => setSearchTerm(event.target.value)}
-            placeholder="Laravel Developer"
+            placeholder={t.jobsFeed.searchPlaceholder}
           />
         </label>
 
         <label className="block">
-          <span className="mb-2 block text-sm font-medium text-accent">
-            Location keyword
+          <span className="mb-2 block text-sm font-medium text-foreground">
+            {t.jobsFeed.locationLabel}
           </span>
           <input
-            className="w-full rounded-2xl border border-border bg-white/80 px-4 py-3 outline-none transition-colors focus:border-accent"
+            className="input-shell"
             value={locationFilter}
             onChange={(event) => setLocationFilter(event.target.value)}
-            placeholder="Australia or Remote"
+            placeholder={t.jobsFeed.locationPlaceholder}
           />
         </label>
 
-        <label className="flex items-center gap-3 rounded-2xl border border-border bg-white/80 px-4 py-4">
+        <label className="check-row">
           <input
             checked={remoteOnly}
             onChange={(event) => setRemoteOnly(event.target.checked)}
             type="checkbox"
           />
-          <span className="text-sm font-medium text-accent">Remote only</span>
+          <span className="text-sm font-medium text-foreground">{t.jobsFeed.remoteOnly}</span>
         </label>
 
-        <label className="flex items-center gap-3 rounded-2xl border border-border bg-white/80 px-4 py-4">
+        <label className="check-row">
           <input
             checked={sponsorshipOnly}
             onChange={(event) => setSponsorshipOnly(event.target.checked)}
             type="checkbox"
           />
-          <span className="text-sm font-medium text-accent">
-            Sponsorship only
+          <span className="text-sm font-medium text-foreground">
+            {t.jobsFeed.sponsorshipOnly}
           </span>
         </label>
       </div>
 
       <div className="mt-4 flex flex-wrap items-center gap-3 text-sm text-muted">
-        <span className="rounded-full bg-white/70 px-4 py-2 font-medium">
-          Showing {filteredJobs.length} of {jobs.length} jobs
+        <span className="rounded-full border border-slate-200 bg-white px-4 py-2 font-medium text-foreground">
+          {t.jobsFeed.showing} {filteredJobs.length} {t.jobsFeed.of} {jobs.length}{" "}
+          {t.jobsFeed.jobs}
         </span>
         <button
-          className="rounded-full border border-border bg-white/80 px-4 py-2 font-medium text-accent"
+          className="btn-secondary rounded-full px-4 py-2"
           type="button"
           onClick={() => {
             setSearchTerm("");
@@ -272,81 +272,118 @@ export function JobsFeedPanel() {
             setSponsorshipOnly(false);
           }}
         >
-          Reset filters
+          {t.jobsFeed.reset}
         </button>
       </div>
 
-      <div className="mt-6 grid gap-3">
+      <div className="mt-6">
         {jobs.length === 0 ? (
-          <div className="rounded-[1.5rem] border border-border bg-white/60 px-4 py-6 text-sm leading-7 text-muted">
-            No jobs loaded yet. Once the first scraper run writes into
-            `public.jobs`, the newest roles will show here.
+          <div className="rounded-[1.25rem] border border-slate-200 bg-white px-4 py-6 text-sm leading-7 text-muted">
+            {t.jobsFeed.empty}
           </div>
         ) : filteredJobs.length === 0 ? (
-          <div className="rounded-[1.5rem] border border-border bg-white/60 px-4 py-6 text-sm leading-7 text-muted">
-            No jobs match the current filters. Try clearing the location or
-            turning off the strict filters.
+          <div className="rounded-[1.25rem] border border-slate-200 bg-white px-4 py-6 text-sm leading-7 text-muted">
+            {t.jobsFeed.emptyFiltered}
           </div>
         ) : (
-          filteredJobs.map((job) => (
-            <article
-              key={job.id}
-              className="rounded-[1.5rem] border border-border bg-white/78 p-5 shadow-[0_16px_40px_rgba(24,35,15,0.05)]"
-            >
-              <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
-                <div className="max-w-3xl">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="text-xl font-semibold">{job.title}</h3>
-                    <span className="pill rounded-full px-3 py-1 text-xs font-medium">
-                      {job.source_platform}
-                    </span>
-                    {job.remote_flag ? (
-                      <span className="pill rounded-full px-3 py-1 text-xs font-medium">
-                        Remote
-                      </span>
-                    ) : null}
-                    {job.sponsorship_flag ? (
-                      <span className="pill rounded-full px-3 py-1 text-xs font-medium">
-                        Sponsorship
-                      </span>
-                    ) : null}
-                  </div>
-
-                  <p className="mt-3 text-sm leading-7 text-muted">
-                    {job.company}
-                    {job.location ? ` | ${job.location}` : ""}
-                    {job.salary_text ? ` | ${job.salary_text}` : ""}
-                  </p>
-                  <p className="text-sm leading-7 text-muted">
-                    Scraped on {formatDate(job.scraped_at)}
-                  </p>
-                </div>
-
-                <div className="flex flex-col gap-3 sm:flex-row lg:flex-col">
-                  <a
-                    className="inline-flex items-center justify-center rounded-full border border-border bg-white/84 px-5 py-3 text-sm font-semibold text-accent shadow-[0_10px_24px_rgba(24,35,15,0.05)]"
-                    href={job.apply_url}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    Open apply URL
-                  </a>
-                  <button
-                    className="inline-flex items-center justify-center rounded-full bg-accent px-5 py-3 text-sm font-semibold text-white shadow-[0_16px_34px_rgba(24,35,15,0.16)] disabled:cursor-not-allowed disabled:opacity-70"
-                    type="button"
-                    onClick={() => handleSaveJob(job)}
-                    disabled={isPending || Boolean(savedApplications[job.id])}
-                  >
-                    {savedApplications[job.id]
-                      ? `Tracked: ${savedApplications[job.id].status}`
-                      : isPending
-                        ? "Saving..."
-                        : "Save to tracker"}
-                  </button>
-                </div>
-              </div>
-            </article>
-          ))
+          <div className="overflow-hidden rounded-[1.25rem] border border-slate-200 bg-white">
+            <div className="overflow-x-auto">
+              <table className="admin-table min-w-[920px]">
+                <thead className="bg-slate-50/90">
+                  <tr>
+                    <th>{t.jobsFeed.role}</th>
+                    <th>{t.jobsFeed.company}</th>
+                    <th>{t.jobsFeed.location}</th>
+                    <th>{t.jobsFeed.compensation}</th>
+                    <th>{t.jobsFeed.flags}</th>
+                    <th>{t.jobsFeed.scraped}</th>
+                    <th>{t.jobsFeed.actions}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredJobs.map((job) => (
+                    <tr key={job.id}>
+                      <td>
+                        <div className="min-w-[220px]">
+                          <p className="font-semibold text-foreground">{job.title}</p>
+                          <div className="mt-2 flex flex-wrap gap-2">
+                            <span className="pill rounded-full px-3 py-1 text-xs font-semibold text-blue-700">
+                              {job.source_platform}
+                            </span>
+                          </div>
+                        </div>
+                      </td>
+                      <td>
+                        <p className="font-medium text-foreground">{job.company}</p>
+                      </td>
+                      <td>
+                        <p className="text-sm text-muted">
+                          {job.location ?? t.jobsFeed.notSpecified}
+                        </p>
+                      </td>
+                      <td>
+                        <p className="text-sm text-muted">
+                          {job.salary_text ?? t.jobsFeed.notListed}
+                        </p>
+                      </td>
+                      <td>
+                        <div className="flex flex-wrap gap-2">
+                          {job.remote_flag ? (
+                            <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
+                              {t.jobsFeed.remote}
+                            </span>
+                          ) : null}
+                          {job.sponsorship_flag ? (
+                            <span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-700">
+                              {t.jobsFeed.sponsorship}
+                            </span>
+                          ) : null}
+                          {!job.remote_flag && !job.sponsorship_flag ? (
+                            <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
+                              {t.jobsFeed.standard}
+                            </span>
+                          ) : null}
+                        </div>
+                      </td>
+                      <td>
+                        <p className="text-sm text-muted">
+                          {formatDate(job.scraped_at, lang === "id" ? "id-ID" : "en-US")}
+                        </p>
+                      </td>
+                      <td>
+                        <div className="flex min-w-[180px] flex-col gap-2">
+                          <a
+                            className="btn-secondary px-4 py-2.5"
+                            href={job.apply_url}
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            {t.jobsFeed.openApplyUrl}
+                          </a>
+                          <button
+                            className="btn-primary px-4 py-2.5"
+                            type="button"
+                            onClick={() => handleSaveJob(job)}
+                            disabled={isPending || Boolean(savedApplications[job.id])}
+                          >
+                            {savedApplications[job.id]
+                              ? `${t.jobsFeed.tracked}: ${
+                                  t.applications.statuses[
+                                    savedApplications[job.id].status as keyof typeof t.applications.statuses
+                                  ] ?? savedApplications[job.id].status
+                                }`
+                              : isPending
+                                ? t.jobsFeed.saving
+                                : t.jobsFeed.saveToTracker}
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
         )}
       </div>
     </section>

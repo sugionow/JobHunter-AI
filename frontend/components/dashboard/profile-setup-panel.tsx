@@ -5,7 +5,8 @@ import { useEffect, useState, useTransition } from "react";
 import { useOptionalSupabase } from "@/hooks/use-optional-supabase";
 import { getSupabaseUser } from "@/lib/supabase/auth";
 import { PanelHeader } from "@/components/dashboard/panel-header";
-import { PanelNote } from "@/components/dashboard/panel-note";
+import { PanelNote, type FeedbackState } from "@/components/dashboard/panel-note";
+import { useLanguage } from "@/components/providers/language-provider";
 
 type ProfileRecord = {
   id: string;
@@ -15,11 +16,12 @@ type ProfileRecord = {
 
 export function ProfileSetupPanel() {
   const supabase = useOptionalSupabase();
+  const { t } = useLanguage();
   const [profile, setProfile] = useState<ProfileRecord | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
   const [fullName, setFullName] = useState("");
   const [targetCountry, setTargetCountry] = useState("Australia");
-  const [feedback, setFeedback] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<FeedbackState | null>(null);
   const [isPending, startTransition] = useTransition();
 
   useEffect(() => {
@@ -27,9 +29,7 @@ export function ProfileSetupPanel() {
 
     async function loadProfile() {
       if (!supabase) {
-        setFeedback(
-          "Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY to enable profile setup."
-        );
+        setFeedback({ message: t.profileSetup.missingEnv, tone: "error" });
         return;
       }
 
@@ -40,12 +40,12 @@ export function ProfileSetupPanel() {
       }
 
       if (userError) {
-        setFeedback(userError.message);
+        setFeedback({ message: userError.message, tone: "error" });
         return;
       }
 
       if (!user) {
-        setFeedback("Sign in first to initialize your profile.");
+        setFeedback({ message: t.profileSetup.signInFirst, tone: "info" });
         return;
       }
 
@@ -74,7 +74,7 @@ export function ProfileSetupPanel() {
       }
 
       if (error) {
-        setFeedback(error.message);
+        setFeedback({ message: error.message, tone: "error" });
         return;
       }
 
@@ -89,14 +89,14 @@ export function ProfileSetupPanel() {
     return () => {
       ignore = true;
     };
-  }, [supabase]);
+  }, [supabase, t]);
 
   function handleSave(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setFeedback(null);
 
     if (!supabase || !userId) {
-      setFeedback("Sign in and configure Supabase first.");
+      setFeedback({ message: t.profileSetup.signInAndConfigure, tone: "error" });
       return;
     }
 
@@ -117,71 +117,66 @@ export function ProfileSetupPanel() {
         .single();
 
       if (error) {
-        setFeedback(error.message);
+        setFeedback({ message: error.message, tone: "error" });
         return;
       }
 
       setProfile(data as ProfileRecord);
-      setFeedback("Profile saved to Supabase.");
+      setFeedback({ message: t.profileSetup.saved, tone: "success" });
     });
   }
 
   return (
-    <section className="card rounded-[1.75rem] p-6 sm:p-8">
+    <section className="panel-shell p-6 sm:p-8">
       <PanelHeader
-        eyebrow="Profile setup"
-        title="Save the basics your job search workflow needs"
-        badge="Table: profiles"
+        eyebrow={t.profileSetup.eyebrow}
+        title={t.profileSetup.title}
+        badge={t.profileSetup.badge}
       />
 
       <form className="mt-8 grid gap-4" onSubmit={handleSave}>
         <label className="block">
-          <span className="mb-2 block text-sm font-medium text-accent">
-            Full name
-          </span>
+          <span className="form-label">{t.profileSetup.fullName}</span>
           <input
-            className="w-full rounded-2xl border border-border bg-white/80 px-4 py-3 outline-none transition-colors focus:border-accent"
+            className="input-shell"
             value={fullName}
             onChange={(event) => setFullName(event.target.value)}
-            placeholder="Sugiono"
+            placeholder={t.profileSetup.fullNamePlaceholder}
           />
         </label>
 
         <label className="block">
-          <span className="mb-2 block text-sm font-medium text-accent">
-            Target country
-          </span>
+          <span className="form-label">{t.profileSetup.targetCountry}</span>
           <input
-            className="w-full rounded-2xl border border-border bg-white/80 px-4 py-3 outline-none transition-colors focus:border-accent"
+            className="input-shell"
             value={targetCountry}
             onChange={(event) => setTargetCountry(event.target.value)}
-            placeholder="Australia"
+            placeholder={t.profileSetup.targetCountryPlaceholder}
           />
         </label>
 
         <button
-          className="inline-flex items-center justify-center rounded-full bg-accent px-6 py-3 text-sm font-semibold text-[#f5efe4] disabled:cursor-not-allowed disabled:opacity-70"
+          className="btn-primary"
           type="submit"
           disabled={isPending}
         >
-          {isPending ? "Saving..." : "Save profile"}
+          {isPending ? t.profileSetup.saving : t.profileSetup.saveProfile}
         </button>
       </form>
 
-      <PanelNote>
-        {feedback ??
-          "The first authenticated visit bootstraps a profiles row automatically using the Supabase user id."}
+      <PanelNote tone={feedback?.tone ?? "info"}>
+        {feedback?.message ?? t.profileSetup.defaultFeedback}
       </PanelNote>
 
-      <div className="mt-6 rounded-[1.5rem] border border-border bg-white/78 p-5 shadow-[0_14px_34px_rgba(24,35,15,0.04)]">
-        <p className="text-xs font-medium uppercase tracking-[0.22em] text-muted">
-          Current profile snapshot
+      <div className="muted-card mt-6">
+        <p className="text-xs font-medium uppercase tracking-[0.16em] text-muted">
+          {t.profileSetup.snapshot}
         </p>
         <p className="mt-3 text-lg font-semibold">
-          {profile?.full_name || "No full name saved yet"}
+          {profile?.full_name || t.profileSetup.noName}
         </p>
         <p className="mt-2 text-sm leading-7 text-muted">
-          Target country: {profile?.target_country || "Not set"}
+          {t.profileSetup.targetCountryValue}: {profile?.target_country || t.profileSetup.notSet}
         </p>
       </div>
     </section>

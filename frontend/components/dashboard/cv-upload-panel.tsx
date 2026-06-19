@@ -5,7 +5,8 @@ import { useEffect, useState, useTransition } from "react";
 import { useOptionalSupabase } from "@/hooks/use-optional-supabase";
 import { getSupabaseUser } from "@/lib/supabase/auth";
 import { PanelHeader } from "@/components/dashboard/panel-header";
-import { PanelNote } from "@/components/dashboard/panel-note";
+import { PanelNote, type FeedbackState } from "@/components/dashboard/panel-note";
+import { useLanguage } from "@/components/providers/language-provider";
 
 type CvRecord = {
   id: string;
@@ -18,9 +19,9 @@ type CvRecord = {
 
 const acceptedExtensions = [".pdf", ".doc", ".docx"];
 
-function formatBytes(value: number | null) {
+function formatBytes(value: number | null, fallback: string) {
   if (!value) {
-    return "Unknown size";
+    return fallback;
   }
 
   if (value < 1024 * 1024) {
@@ -37,10 +38,11 @@ function isAllowedFile(name: string) {
 
 export function CvUploadPanel() {
   const supabase = useOptionalSupabase();
+  const { t } = useLanguage();
   const [userId, setUserId] = useState<string | null>(null);
   const [cvFiles, setCvFiles] = useState<CvRecord[]>([]);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [feedback, setFeedback] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<FeedbackState | null>(null);
   const [isPending, startTransition] = useTransition();
 
   useEffect(() => {
@@ -48,9 +50,7 @@ export function CvUploadPanel() {
 
     async function loadCvState() {
       if (!supabase) {
-        setFeedback(
-          "Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY to enable CV uploads."
-        );
+        setFeedback({ message: t.cvUpload.missingEnv, tone: "error" });
         return;
       }
 
@@ -61,12 +61,12 @@ export function CvUploadPanel() {
       }
 
       if (userError) {
-        setFeedback(userError.message);
+        setFeedback({ message: userError.message, tone: "error" });
         return;
       }
 
       if (!user) {
-        setFeedback("Sign in first to upload and manage CV files.");
+        setFeedback({ message: t.cvUpload.signInFirst, tone: "info" });
         return;
       }
 
@@ -75,6 +75,7 @@ export function CvUploadPanel() {
       const { data, error } = await supabase
         .from("cvs")
         .select("id, file_name, file_path, file_size_bytes, is_primary, created_at")
+        .eq("user_id", user.id)
         .order("created_at", { ascending: false });
 
       if (ignore) {
@@ -82,7 +83,7 @@ export function CvUploadPanel() {
       }
 
       if (error) {
-        setFeedback(error.message);
+        setFeedback({ message: error.message, tone: "error" });
         return;
       }
 
@@ -94,31 +95,29 @@ export function CvUploadPanel() {
     return () => {
       ignore = true;
     };
-  }, [supabase]);
+  }, [supabase, t]);
 
   function handleUpload(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setFeedback(null);
 
     if (!supabase) {
-      setFeedback(
-        "Missing Supabase environment variables. Add them in frontend/.env.local first."
-      );
+      setFeedback({ message: t.cvUpload.missingEnvSubmit, tone: "error" });
       return;
     }
 
     if (!userId) {
-      setFeedback("Sign in first before uploading a CV.");
+      setFeedback({ message: t.cvUpload.signInBeforeUpload, tone: "error" });
       return;
     }
 
     if (!selectedFile) {
-      setFeedback("Choose a CV file before uploading.");
+      setFeedback({ message: t.cvUpload.chooseFile, tone: "error" });
       return;
     }
 
     if (!isAllowedFile(selectedFile.name)) {
-      setFeedback("Only PDF, DOC, and DOCX files are supported for now.");
+      setFeedback({ message: t.cvUpload.unsupportedFile, tone: "error" });
       return;
     }
 
@@ -134,7 +133,7 @@ export function CvUploadPanel() {
         });
 
       if (uploadError) {
-        setFeedback(uploadError.message);
+        setFeedback({ message: uploadError.message, tone: "error" });
         return;
       }
 
@@ -153,13 +152,13 @@ export function CvUploadPanel() {
         .single();
 
       if (error) {
-        setFeedback(error.message);
+        setFeedback({ message: error.message, tone: "error" });
         return;
       }
 
       setCvFiles((current) => [data as CvRecord, ...current]);
       setSelectedFile(null);
-      setFeedback("CV uploaded and saved to Supabase.");
+      setFeedback({ message: t.cvUpload.uploaded, tone: "success" });
     });
   }
 
@@ -167,7 +166,7 @@ export function CvUploadPanel() {
     setFeedback(null);
 
     if (!supabase || !userId) {
-      setFeedback("Sign in and configure Supabase first.");
+      setFeedback({ message: t.applications.signInAndConfigure, tone: "error" });
       return;
     }
 
@@ -182,7 +181,7 @@ export function CvUploadPanel() {
           .eq("user_id", userId);
 
         if (resetError) {
-          setFeedback(resetError.message);
+          setFeedback({ message: resetError.message, tone: "error" });
           return;
         }
       }
@@ -194,7 +193,7 @@ export function CvUploadPanel() {
         .eq("user_id", userId);
 
       if (error) {
-        setFeedback(error.message);
+        setFeedback({ message: error.message, tone: "error" });
         return;
       }
 
@@ -204,25 +203,23 @@ export function CvUploadPanel() {
           is_primary: item.id === cvId,
         }))
       );
-      setFeedback("Primary CV updated.");
+      setFeedback({ message: t.cvUpload.updated, tone: "success" });
     });
   }
 
   return (
-    <section className="card rounded-[1.75rem] p-6 sm:p-8">
+    <section className="panel-shell p-6 sm:p-8">
       <PanelHeader
-        eyebrow="CV management"
-        title="Upload the resume files you want ready for semi auto apply"
-        badge="Bucket: cv-uploads"
+        eyebrow={t.cvUpload.eyebrow}
+        title={t.cvUpload.title}
+        badge={t.cvUpload.badge}
       />
 
       <form className="mt-8 grid gap-4 lg:grid-cols-[1fr_auto]" onSubmit={handleUpload}>
         <label className="block">
-          <span className="mb-2 block text-sm font-medium text-accent">
-            Resume file
-          </span>
+          <span className="form-label">{t.cvUpload.resumeFile}</span>
           <input
-            className="w-full rounded-2xl border border-border bg-white/80 px-4 py-3 text-sm outline-none transition-colors file:mr-4 file:rounded-full file:border-0 file:bg-accent file:px-4 file:py-2 file:text-sm file:font-semibold file:text-[#f5efe4] focus:border-accent"
+            className="input-shell file:mr-4 file:rounded-md file:border-0 file:bg-slate-900 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-white"
             type="file"
             accept=".pdf,.doc,.docx"
             onChange={(event) => setSelectedFile(event.target.files?.[0] ?? null)}
@@ -230,51 +227,50 @@ export function CvUploadPanel() {
         </label>
 
         <button
-          className="inline-flex items-center justify-center self-end rounded-full bg-accent px-6 py-3 text-sm font-semibold text-[#f5efe4] disabled:cursor-not-allowed disabled:opacity-70"
+          className="btn-primary self-end"
           type="submit"
           disabled={isPending}
         >
-          {isPending ? "Uploading..." : "Upload CV"}
+          {isPending ? t.cvUpload.uploading : t.cvUpload.uploadCv}
         </button>
       </form>
 
-      <PanelNote>
-        {feedback ??
-          "Files are stored under the current user's folder in Supabase Storage and mirrored in public.cvs."}
+      <PanelNote tone={feedback?.tone ?? "info"}>
+        {feedback?.message ?? t.cvUpload.defaultFeedback}
       </PanelNote>
 
       <div className="mt-6 grid gap-3">
         {cvFiles.length === 0 ? (
-          <div className="rounded-[1.5rem] border border-border bg-white/60 px-4 py-5 text-sm leading-7 text-muted">
-            No CV uploaded yet.
+          <div className="empty-state">
+            {t.cvUpload.empty}
           </div>
         ) : (
           cvFiles.map((cv) => (
             <article
               key={cv.id}
-              className="flex flex-col gap-4 rounded-[1.5rem] border border-border bg-white/78 px-4 py-5 shadow-[0_14px_34px_rgba(24,35,15,0.04)] lg:flex-row lg:items-center lg:justify-between"
+              className="muted-card flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between"
             >
               <div>
                 <div className="flex flex-wrap items-center gap-2">
                   <h3 className="text-lg font-semibold">{cv.file_name}</h3>
                   {cv.is_primary ? (
-                    <span className="pill rounded-full px-3 py-1 text-xs font-medium">
-                      Primary
+                    <span className="status-soft">
+                      {t.cvUpload.primary}
                     </span>
                   ) : null}
                 </div>
                 <p className="mt-2 text-sm leading-7 text-muted">
-                  {formatBytes(cv.file_size_bytes)}
+                  {formatBytes(cv.file_size_bytes, t.cvUpload.unknownSize)}
                 </p>
               </div>
 
               <button
-                className="inline-flex items-center justify-center rounded-full border border-border bg-white/80 px-5 py-3 text-sm font-semibold text-accent disabled:cursor-not-allowed disabled:opacity-70"
+                className="btn-secondary"
                 type="button"
                 onClick={() => handleMakePrimary(cv.id)}
                 disabled={isPending || cv.is_primary}
               >
-                {cv.is_primary ? "Primary CV" : "Make primary"}
+                {cv.is_primary ? t.cvUpload.primaryCv : t.cvUpload.makePrimary}
               </button>
             </article>
           ))

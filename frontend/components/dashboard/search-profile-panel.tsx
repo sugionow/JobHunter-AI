@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 
 import { useOptionalSupabase } from "@/hooks/use-optional-supabase";
 import { getSupabaseUser } from "@/lib/supabase/auth";
 import { PanelHeader } from "@/components/dashboard/panel-header";
-import { PanelNote } from "@/components/dashboard/panel-note";
+import { PanelNote, type FeedbackState } from "@/components/dashboard/panel-note";
+import { useLanguage } from "@/components/providers/language-provider";
 
 type SearchProfileRecord = {
   id: string;
@@ -26,25 +27,48 @@ function splitCsv(value: string) {
 
 export function SearchProfilePanel() {
   const supabase = useOptionalSupabase();
+  const { lang, t } = useLanguage();
+  const defaults = t.searchProfile.defaults;
   const [userId, setUserId] = useState<string | null>(null);
   const [profiles, setProfiles] = useState<SearchProfileRecord[]>([]);
-  const [title, setTitle] = useState("Backend Developer");
-  const [keywords, setKeywords] = useState("backend developer, laravel developer");
-  const [locations, setLocations] = useState("Australia, Remote");
-  const [skills, setSkills] = useState("Laravel, PHP, React");
+  const [title, setTitle] = useState<string>(defaults.title);
+  const [keywords, setKeywords] = useState<string>(defaults.keywords);
+  const [locations, setLocations] = useState<string>(defaults.locations);
+  const [skills, setSkills] = useState<string>(defaults.skills);
   const [remoteOnly, setRemoteOnly] = useState(true);
   const [visaSponsorship, setVisaSponsorship] = useState(true);
-  const [feedback, setFeedback] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<FeedbackState | null>(null);
   const [isPending, startTransition] = useTransition();
+  const previousDefaultsRef = useRef(defaults);
+
+  useEffect(() => {
+    const previousDefaults = previousDefaultsRef.current;
+
+    if (title === previousDefaults.title) {
+      setTitle(defaults.title);
+    }
+
+    if (keywords === previousDefaults.keywords) {
+      setKeywords(defaults.keywords);
+    }
+
+    if (locations === previousDefaults.locations) {
+      setLocations(defaults.locations);
+    }
+
+    if (skills === previousDefaults.skills) {
+      setSkills(defaults.skills);
+    }
+
+    previousDefaultsRef.current = defaults;
+  }, [defaults, keywords, lang, locations, skills, title]);
 
   useEffect(() => {
     let ignore = false;
 
     async function loadState() {
       if (!supabase) {
-        setFeedback(
-          "Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY to enable search profile storage."
-        );
+        setFeedback({ message: t.searchProfile.missingEnv, tone: "error" });
         return;
       }
 
@@ -55,12 +79,12 @@ export function SearchProfilePanel() {
       }
 
       if (userError) {
-        setFeedback(userError.message);
+        setFeedback({ message: userError.message, tone: "error" });
         return;
       }
 
       if (!user) {
-        setFeedback("Sign in first to save job search profiles.");
+        setFeedback({ message: t.searchProfile.signInFirst, tone: "info" });
         return;
       }
 
@@ -71,6 +95,7 @@ export function SearchProfilePanel() {
         .select(
           "id, title, keywords, preferred_locations, remote_only, visa_sponsorship, skills"
         )
+        .eq("user_id", user.id)
         .order("created_at", { ascending: false })
         .limit(5);
 
@@ -79,7 +104,7 @@ export function SearchProfilePanel() {
       }
 
       if (error) {
-        setFeedback(error.message);
+        setFeedback({ message: error.message, tone: "error" });
         return;
       }
 
@@ -91,21 +116,19 @@ export function SearchProfilePanel() {
     return () => {
       ignore = true;
     };
-  }, [supabase]);
+  }, [supabase, t]);
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setFeedback(null);
 
     if (!userId) {
-      setFeedback("Sign in first before saving search profiles.");
+      setFeedback({ message: t.searchProfile.signInFirstSubmit, tone: "error" });
       return;
     }
 
     if (!supabase) {
-      setFeedback(
-        "Missing Supabase environment variables. Add them in frontend/.env.local first."
-      );
+      setFeedback({ message: t.searchProfile.missingEnvSubmit, tone: "error" });
       return;
     }
 
@@ -129,28 +152,28 @@ export function SearchProfilePanel() {
         .single();
 
       if (error) {
-        setFeedback(error.message);
+        setFeedback({ message: error.message, tone: "error" });
         return;
       }
 
       setProfiles((current) => [data as SearchProfileRecord, ...current].slice(0, 5));
-      setFeedback("Search profile saved to Supabase.");
+      setFeedback({ message: t.searchProfile.saved, tone: "success" });
     });
   }
 
   return (
-    <section className="card rounded-[1.75rem] p-6 sm:p-8">
+    <section className="panel-shell p-6 sm:p-8">
       <PanelHeader
-        eyebrow="Job search profile"
-        title="Save the keywords your scraper should care about"
-        badge="Last 5 profiles"
+        eyebrow={t.searchProfile.eyebrow}
+        title={t.searchProfile.title}
+        badge={t.searchProfile.badge}
       />
 
       <form className="mt-8 grid gap-4" onSubmit={handleSubmit}>
         <label className="block">
-          <span className="mb-2 block text-sm font-medium text-accent">Title</span>
+          <span className="form-label">{t.searchProfile.formTitle}</span>
           <input
-            className="w-full rounded-2xl border border-border bg-white/80 px-4 py-3 outline-none transition-colors focus:border-accent"
+            className="input-shell"
             value={title}
             onChange={(event) => setTitle(event.target.value)}
             required
@@ -158,112 +181,103 @@ export function SearchProfilePanel() {
         </label>
 
         <label className="block">
-          <span className="mb-2 block text-sm font-medium text-accent">
-            Keywords
-          </span>
+          <span className="form-label">{t.searchProfile.keywords}</span>
           <input
-            className="w-full rounded-2xl border border-border bg-white/80 px-4 py-3 outline-none transition-colors focus:border-accent"
+            className="input-shell"
             value={keywords}
             onChange={(event) => setKeywords(event.target.value)}
-            placeholder="backend developer, laravel developer"
+            placeholder={t.searchProfile.keywordsPlaceholder}
             required
           />
         </label>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="block">
-            <span className="mb-2 block text-sm font-medium text-accent">
-              Preferred locations
-            </span>
+            <span className="form-label">{t.searchProfile.preferredLocations}</span>
             <input
-              className="w-full rounded-2xl border border-border bg-white/80 px-4 py-3 outline-none transition-colors focus:border-accent"
+              className="input-shell"
               value={locations}
               onChange={(event) => setLocations(event.target.value)}
-              placeholder="Australia, Remote"
+              placeholder={t.searchProfile.locationsPlaceholder}
               required
             />
           </label>
 
           <label className="block">
-            <span className="mb-2 block text-sm font-medium text-accent">Skills</span>
+            <span className="form-label">{t.searchProfile.skills}</span>
             <input
-              className="w-full rounded-2xl border border-border bg-white/80 px-4 py-3 outline-none transition-colors focus:border-accent"
+              className="input-shell"
               value={skills}
               onChange={(event) => setSkills(event.target.value)}
-              placeholder="Laravel, PHP, React"
+              placeholder={t.searchProfile.skillsPlaceholder}
               required
             />
           </label>
         </div>
 
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className="flex items-center gap-3 rounded-2xl border border-border bg-white/70 px-4 py-4">
+          <label className="check-row">
             <input
               checked={remoteOnly}
               onChange={(event) => setRemoteOnly(event.target.checked)}
               type="checkbox"
             />
-            <span className="text-sm font-medium text-accent">Remote only</span>
+            <span className="text-sm font-medium text-accent">{t.searchProfile.remoteOnly}</span>
           </label>
 
-          <label className="flex items-center gap-3 rounded-2xl border border-border bg-white/70 px-4 py-4">
+          <label className="check-row">
             <input
               checked={visaSponsorship}
               onChange={(event) => setVisaSponsorship(event.target.checked)}
               type="checkbox"
             />
             <span className="text-sm font-medium text-accent">
-              Visa sponsorship
+              {t.searchProfile.visaSponsorship}
             </span>
           </label>
         </div>
 
         <button
-          className="inline-flex items-center justify-center rounded-full bg-accent px-6 py-3 text-sm font-semibold text-[#f5efe4] disabled:cursor-not-allowed disabled:opacity-70"
+          className="btn-primary"
           type="submit"
           disabled={isPending}
         >
-          {isPending ? "Saving..." : "Save search profile"}
+          {isPending ? t.searchProfile.saving : t.searchProfile.saveSearchProfile}
         </button>
       </form>
 
-      <PanelNote>
-        {feedback ??
-          "Once connected to a real Supabase project, this form writes directly to public.job_search_profiles."}
+      <PanelNote tone={feedback?.tone ?? "info"}>
+        {feedback?.message ?? t.searchProfile.defaultFeedback}
       </PanelNote>
 
       <div className="mt-6 grid gap-3">
         {profiles.length === 0 ? (
-          <div className="rounded-[1.5rem] border border-border bg-white/60 px-4 py-5 text-sm leading-7 text-muted">
-            No saved profiles yet.
+          <div className="empty-state">
+            {t.searchProfile.empty}
           </div>
         ) : (
           profiles.map((profile) => (
             <article
               key={profile.id}
-              className="rounded-[1.5rem] border border-border bg-white/78 px-4 py-5 shadow-[0_14px_34px_rgba(24,35,15,0.04)]"
+              className="muted-card"
             >
               <div className="flex flex-wrap items-center gap-2">
                 <h3 className="text-lg font-semibold">{profile.title}</h3>
                 {profile.remote_only ? (
-                  <span className="pill rounded-full px-3 py-1 text-xs font-medium">
-                    Remote
-                  </span>
+                  <span className="status-soft">{t.jobsFeed.remote}</span>
                 ) : null}
                 {profile.visa_sponsorship ? (
-                  <span className="pill rounded-full px-3 py-1 text-xs font-medium">
-                    Sponsorship
-                  </span>
+                  <span className="status-soft">{t.jobsFeed.sponsorship}</span>
                 ) : null}
               </div>
               <p className="mt-3 text-sm leading-7 text-muted">
-                Keywords: {profile.keywords.join(", ")}
+                {t.searchProfile.keywordsLabel}: {profile.keywords.join(", ")}
               </p>
               <p className="text-sm leading-7 text-muted">
-                Locations: {profile.preferred_locations.join(", ")}
+                {t.searchProfile.locationsLabel}: {profile.preferred_locations.join(", ")}
               </p>
               <p className="text-sm leading-7 text-muted">
-                Skills: {profile.skills.join(", ")}
+                {t.searchProfile.skills}: {profile.skills.join(", ")}
               </p>
             </article>
           ))

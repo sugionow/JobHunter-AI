@@ -5,7 +5,8 @@ import { useEffect, useState, useTransition } from "react";
 import { useOptionalSupabase } from "@/hooks/use-optional-supabase";
 import { getSupabaseUser } from "@/lib/supabase/auth";
 import { PanelHeader } from "@/components/dashboard/panel-header";
-import { PanelNote } from "@/components/dashboard/panel-note";
+import { PanelNote, type FeedbackState } from "@/components/dashboard/panel-note";
+import { useLanguage } from "@/components/providers/language-provider";
 
 type PrepCv = {
   id: string;
@@ -43,11 +44,12 @@ type RawPrepApplication = {
 
 export function ApplyPrepPanel() {
   const supabase = useOptionalSupabase();
+  const { t } = useLanguage();
   const [applications, setApplications] = useState<PrepApplication[]>([]);
   const [cvFiles, setCvFiles] = useState<PrepCv[]>([]);
   const [selectedApplicationId, setSelectedApplicationId] = useState("");
   const [selectedCvId, setSelectedCvId] = useState("");
-  const [feedback, setFeedback] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<FeedbackState | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
   const [checklist, setChecklist] = useState({
     cvReady: true,
@@ -64,9 +66,7 @@ export function ApplyPrepPanel() {
 
     async function loadPrepData() {
       if (!supabase) {
-        setFeedback(
-          "Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY to enable apply prep."
-        );
+        setFeedback({ message: t.applyPrep.missingEnv, tone: "error" });
         return;
       }
 
@@ -77,12 +77,12 @@ export function ApplyPrepPanel() {
       }
 
       if (userError) {
-        setFeedback(userError.message);
+        setFeedback({ message: userError.message, tone: "error" });
         return;
       }
 
       if (!user) {
-        setFeedback("Sign in first to prepare applications for manual submit.");
+        setFeedback({ message: t.applyPrep.signInFirst, tone: "info" });
         return;
       }
 
@@ -111,7 +111,10 @@ export function ApplyPrepPanel() {
       }
 
       if (applicationError || cvError) {
-        setFeedback(applicationError?.message || cvError?.message || null);
+        setFeedback({
+          message: applicationError?.message || cvError?.message || "",
+          tone: "error",
+        });
         return;
       }
 
@@ -148,7 +151,7 @@ export function ApplyPrepPanel() {
     return () => {
       ignore = true;
     };
-  }, [supabase]);
+  }, [supabase, t]);
 
   function handleApplicationChange(nextId: string) {
     setSelectedApplicationId(nextId);
@@ -169,17 +172,17 @@ export function ApplyPrepPanel() {
     setFeedback(null);
 
     if (!supabase || !userId || !selectedApplication) {
-      setFeedback("Choose an application and configure Supabase first.");
+      setFeedback({ message: t.applyPrep.chooseAndConfigure, tone: "error" });
       return;
     }
 
     if (!selectedCvId) {
-      setFeedback("Select a CV before marking this application ready.");
+      setFeedback({ message: t.applyPrep.chooseCv, tone: "error" });
       return;
     }
 
     if (!checklist.cvReady || !checklist.coverLetterReady || !checklist.profileReviewed) {
-      setFeedback("Finish the prep checklist before marking this ready.");
+      setFeedback({ message: t.applyPrep.finishChecklist, tone: "error" });
       return;
     }
 
@@ -194,7 +197,7 @@ export function ApplyPrepPanel() {
         .eq("user_id", userId);
 
       if (error) {
-        setFeedback(error.message);
+        setFeedback({ message: error.message, tone: "error" });
         return;
       }
 
@@ -210,86 +213,81 @@ export function ApplyPrepPanel() {
         )
       );
 
-      setFeedback("Application marked ready for the final manual apply step.");
+      setFeedback({ message: t.applyPrep.markedReady, tone: "success" });
     });
   }
 
   return (
-    <section className="card rounded-[1.75rem] p-6 sm:p-8">
+    <section className="panel-shell p-6 sm:p-8">
       <PanelHeader
-        eyebrow="Apply prep"
-        title="Finalize CV choice and review checks before the last submit click"
-        badge="Semi-auto handoff"
+        eyebrow={t.applyPrep.eyebrow}
+        title={t.applyPrep.title}
+        badge={t.applyPrep.badge}
       />
 
-      <PanelNote>
-        {feedback ??
-          "This panel prepares a tracked application for the manual final-submit stage."}
+      <PanelNote tone={feedback?.tone ?? "info"}>
+        {feedback?.message ?? t.applyPrep.defaultFeedback}
       </PanelNote>
 
       <div className="mt-6 grid gap-4 lg:grid-cols-[0.9fr_1.1fr]">
         <div className="space-y-4">
           <label className="block">
-            <span className="mb-2 block text-sm font-medium text-accent">
-              Select application
-            </span>
+            <span className="form-label">{t.applyPrep.selectApplication}</span>
             <select
-              className="w-full rounded-2xl border border-border bg-white/80 px-4 py-3 text-sm outline-none"
+              className="input-shell"
               value={selectedApplicationId}
               onChange={(event) => handleApplicationChange(event.target.value)}
             >
-              <option value="">Choose a reviewing application</option>
+              <option value="">{t.applyPrep.chooseReviewing}</option>
               {applications.map((application) => (
                 <option key={application.id} value={application.id}>
-                  {application.job?.title ?? "Unknown role"} -{" "}
-                  {application.job?.company ?? "Unknown company"}
+                  {application.job?.title ?? t.common.unknownRole} -{" "}
+                  {application.job?.company ?? t.common.unknownCompany}
                 </option>
               ))}
             </select>
           </label>
 
           <label className="block">
-            <span className="mb-2 block text-sm font-medium text-accent">
-              Primary CV for this apply
-            </span>
+            <span className="form-label">{t.applyPrep.primaryCv}</span>
             <select
-              className="w-full rounded-2xl border border-border bg-white/80 px-4 py-3 text-sm outline-none"
+              className="input-shell"
               value={selectedCvId}
               onChange={(event) => setSelectedCvId(event.target.value)}
             >
-              <option value="">Choose a CV</option>
+              <option value="">{t.applyPrep.chooseCvOption}</option>
               {cvFiles.map((cv) => (
                 <option key={cv.id} value={cv.id}>
                   {cv.file_name}
-                  {cv.is_primary ? " (Primary)" : ""}
+                  {cv.is_primary ? ` (${t.applyPrep.primarySuffix})` : ""}
                 </option>
               ))}
             </select>
           </label>
 
-          <div className="rounded-[1.5rem] border border-border bg-white/78 p-5 shadow-[0_14px_34px_rgba(24,35,15,0.04)]">
-            <p className="text-xs font-medium uppercase tracking-[0.22em] text-muted">
-              Selected role
+          <div className="muted-card">
+            <p className="text-xs font-medium uppercase tracking-[0.16em] text-muted">
+              {t.applyPrep.selectedRole}
             </p>
             <p className="mt-3 text-lg font-semibold">
-              {selectedApplication?.job?.title ?? "No application selected"}
+              {selectedApplication?.job?.title ?? t.applyPrep.noSelection}
             </p>
             <p className="mt-2 text-sm leading-7 text-muted">
-              {selectedApplication?.job?.company ?? "Choose an application from the list"}
+              {selectedApplication?.job?.company ?? t.applyPrep.chooseFromList}
             </p>
             <p className="text-sm leading-7 text-muted">
-              Current status: {selectedApplication?.status ?? "N/A"}
+              {t.applyPrep.currentStatus}: {selectedApplication?.status ?? t.common.notAvailable}
             </p>
           </div>
         </div>
 
-        <div className="rounded-[1.5rem] border border-border bg-white/78 p-5 shadow-[0_14px_34px_rgba(24,35,15,0.04)]">
-          <p className="text-xs font-medium uppercase tracking-[0.22em] text-muted">
-            Readiness checklist
+        <div className="muted-card">
+          <p className="text-xs font-medium uppercase tracking-[0.16em] text-muted">
+            {t.applyPrep.readinessChecklist}
           </p>
 
           <div className="mt-5 grid gap-3">
-            <label className="flex items-center gap-3 rounded-2xl border border-border bg-white/80 px-4 py-4">
+            <label className="check-row">
               <input
                 checked={checklist.cvReady}
                 onChange={(event) =>
@@ -301,11 +299,11 @@ export function ApplyPrepPanel() {
                 type="checkbox"
               />
               <span className="text-sm font-medium text-accent">
-                CV has been reviewed for this role
+                {t.applyPrep.cvReady}
               </span>
             </label>
 
-            <label className="flex items-center gap-3 rounded-2xl border border-border bg-white/80 px-4 py-4">
+            <label className="check-row">
               <input
                 checked={checklist.coverLetterReady}
                 onChange={(event) =>
@@ -317,11 +315,11 @@ export function ApplyPrepPanel() {
                 type="checkbox"
               />
               <span className="text-sm font-medium text-accent">
-                Cover letter draft has been tailored
+                {t.applyPrep.coverLetterReady}
               </span>
             </label>
 
-            <label className="flex items-center gap-3 rounded-2xl border border-border bg-white/80 px-4 py-4">
+            <label className="check-row">
               <input
                 checked={checklist.profileReviewed}
                 onChange={(event) =>
@@ -333,29 +331,29 @@ export function ApplyPrepPanel() {
                 type="checkbox"
               />
               <span className="text-sm font-medium text-accent">
-                Profile and relocation details look correct
+                {t.applyPrep.profileReviewed}
               </span>
             </label>
           </div>
 
           <div className="mt-6 flex flex-wrap gap-3">
             <button
-              className="inline-flex items-center justify-center rounded-full bg-accent px-5 py-3 text-sm font-semibold text-[#f5efe4] disabled:cursor-not-allowed disabled:opacity-70"
+              className="btn-primary"
               type="button"
               onClick={handleMarkReady}
               disabled={isPending || !selectedApplication}
             >
-              {isPending ? "Updating..." : "Mark ready to apply"}
+              {isPending ? t.applyPrep.updating : t.applyPrep.markReady}
             </button>
 
             {selectedApplication?.job?.apply_url ? (
               <a
-                className="inline-flex items-center justify-center rounded-full border border-border bg-white/80 px-5 py-3 text-sm font-semibold text-accent"
+                className="btn-secondary"
                 href={selectedApplication.job.apply_url}
                 target="_blank"
                 rel="noreferrer"
               >
-                Open apply page
+                {t.applyPrep.openApplyPage}
               </a>
             ) : null}
           </div>

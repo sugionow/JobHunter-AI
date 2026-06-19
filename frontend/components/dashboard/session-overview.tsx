@@ -6,13 +6,15 @@ import { useRouter } from "next/navigation";
 import { useOptionalSupabase } from "@/hooks/use-optional-supabase";
 import { getSupabaseUser } from "@/lib/supabase/auth";
 import { PanelHeader } from "@/components/dashboard/panel-header";
-import { PanelNote } from "@/components/dashboard/panel-note";
+import { PanelNote, type FeedbackState } from "@/components/dashboard/panel-note";
+import { useLanguage } from "@/components/providers/language-provider";
 
 export function SessionOverview() {
   const router = useRouter();
   const supabase = useOptionalSupabase();
+  const { t } = useLanguage();
   const [email, setEmail] = useState<string | null>(null);
-  const [feedback, setFeedback] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<FeedbackState | null>(null);
   const [metrics, setMetrics] = useState({
     jobs: "0",
     profiles: "0",
@@ -25,9 +27,7 @@ export function SessionOverview() {
 
     async function loadUser() {
       if (!supabase) {
-        setFeedback(
-          "Add values in frontend/.env.local, then follow docs/SUPABASE_SETUP.md to enable real dashboard data."
-        );
+        setFeedback({ message: t.sessionOverview.loadEnv, tone: "error" });
         return;
       }
 
@@ -38,7 +38,7 @@ export function SessionOverview() {
       }
 
       if (error) {
-        setFeedback(error.message);
+        setFeedback({ message: error.message, tone: "error" });
         return;
       }
 
@@ -66,12 +66,11 @@ export function SessionOverview() {
       }
 
       if (jobsError || profilesError || applicationsError) {
-        setFeedback(
-          jobsError?.message ||
-            profilesError?.message ||
-            applicationsError?.message ||
-            null
-        );
+        setFeedback({
+          message:
+            jobsError?.message || profilesError?.message || applicationsError?.message || "",
+          tone: "error",
+        });
         return;
       }
 
@@ -87,15 +86,13 @@ export function SessionOverview() {
     return () => {
       ignore = true;
     };
-  }, [supabase]);
+  }, [supabase, t]);
 
   function handleSignOut() {
     setFeedback(null);
 
     if (!supabase) {
-      setFeedback(
-        "Missing Supabase environment variables. Fill frontend/.env.local first, then restart the dev server."
-      );
+      setFeedback({ message: t.sessionOverview.missingEnv, tone: "error" });
       return;
     }
 
@@ -103,7 +100,7 @@ export function SessionOverview() {
       const { error } = await supabase.auth.signOut();
 
       if (error) {
-        setFeedback(error.message);
+        setFeedback({ message: error.message, tone: "error" });
         return;
       }
 
@@ -113,66 +110,52 @@ export function SessionOverview() {
   }
 
   return (
-    <section className="card rounded-[1.75rem] p-6 sm:p-8">
+    <section className="panel-shell h-full p-6 sm:p-8">
       <PanelHeader
-        eyebrow="Session overview"
-        title="Keep auth simple while the data flows come online"
+        eyebrow={t.sessionOverview.eyebrow}
+        title={t.sessionOverview.title}
+        badge={t.sessionOverview.badge}
       />
 
       <div className="mt-8 grid gap-4 sm:grid-cols-3">
-        {[
-          {
-            label: "Saved jobs",
-            value: metrics.jobs,
-            hint: "Will fill from worker ingestion",
-          },
-          {
-            label: "Profiles",
-            value: metrics.profiles,
-            hint: "Connects to job_search_profiles",
-          },
-          {
-            label: "Applications",
-            value: metrics.applications,
-            hint: "Tracking table already modeled",
-          },
-        ].map((item) => (
+        {t.sessionOverview.metrics.map((item, index) => (
           <article
             key={item.label}
-            className="rounded-[1.5rem] border border-border bg-white/76 p-5 shadow-[0_14px_34px_rgba(24,35,15,0.05)]"
+            className="muted-card"
           >
-            <p className="text-sm font-medium uppercase tracking-[0.18em] text-muted">
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted">
               {item.label}
             </p>
-            <p className="mt-4 text-4xl font-semibold">{item.value}</p>
+            <p className="mt-4 text-4xl font-semibold text-foreground">
+              {[metrics.jobs, metrics.profiles, metrics.applications][index]}
+            </p>
             <p className="mt-3 text-sm leading-7 text-muted">{item.hint}</p>
           </article>
         ))}
       </div>
 
-      <PanelNote>
-        <p className="text-xs font-medium uppercase tracking-[0.22em] text-muted">
-          Current auth state
+      <PanelNote tone={feedback?.tone ?? "info"}>
+        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted">
+          {t.sessionOverview.authState}
         </p>
-        <p className="mt-3 text-lg font-semibold">
-          {email ? `Signed in as ${email}` : "No active browser session detected yet"}
+        <p className="mt-3 text-lg font-semibold text-foreground">
+          {email ? `${t.sessionOverview.signedInAs} ${email}` : t.sessionOverview.noSession}
         </p>
         <p className="mt-2 text-sm leading-7 text-muted">
-          {feedback ??
-            "Use the auth page first, then return here to start creating search profiles."}
+          {feedback?.message ?? t.sessionOverview.defaultFeedback}
         </p>
         {!email ? (
-          <p className="mt-3 text-xs font-medium uppercase tracking-[0.18em] text-muted">
-            Setup reference: docs/SUPABASE_SETUP.md
+          <p className="mt-3 text-xs font-semibold uppercase tracking-[0.14em] text-muted">
+            {t.sessionOverview.setupReference}
           </p>
         ) : null}
         <button
-          className="mt-5 inline-flex items-center justify-center rounded-full border border-border bg-white/86 px-5 py-3 text-sm font-semibold text-accent shadow-[0_10px_24px_rgba(24,35,15,0.06)] disabled:cursor-not-allowed disabled:opacity-70"
+          className="btn-secondary mt-5"
           type="button"
           onClick={handleSignOut}
           disabled={isPending || !email}
         >
-          {isPending ? "Signing out..." : "Sign out"}
+          {isPending ? t.sessionOverview.signingOut : t.sessionOverview.signOut}
         </button>
       </PanelNote>
     </section>

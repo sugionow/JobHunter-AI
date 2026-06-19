@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
+import { LanguageProvider } from "@/components/providers/language-provider";
 import "./globals.css";
 
 export const metadata: Metadata = {
   title: "JobHunter AI",
-  description: "Dashboard MVP for job scraping and semi auto apply workflows.",
+  description: "Dashboard MVP untuk scraping lowongan dan alur semi otomatis sebelum melamar.",
 };
 
 export default function RootLayout({
@@ -12,8 +13,15 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="h-full antialiased">
-      <body className="min-h-full flex flex-col">{children}</body>
+    <html
+      lang="en"
+      className="h-full antialiased"
+      data-scroll-behavior="smooth"
+      suppressHydrationWarning
+    >
+      <body className="min-h-full flex flex-col" suppressHydrationWarning>
+        <LanguageProvider>{children}</LanguageProvider>
+      </body>
     </html>
   );
 }

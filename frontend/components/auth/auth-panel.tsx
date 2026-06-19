@@ -3,17 +3,20 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
+import type { FeedbackState } from "@/components/dashboard/panel-note";
+import { useLanguage } from "@/components/providers/language-provider";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 
 type AuthMode = "sign-in" | "sign-up";
 
 export function AuthPanel() {
   const router = useRouter();
+  const { t } = useLanguage();
   const [mode, setMode] = useState<AuthMode>("sign-in");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
-  const [feedback, setFeedback] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<FeedbackState | null>(null);
   const [isPending, startTransition] = useTransition();
 
   const isSignUp = mode === "sign-up";
@@ -41,9 +44,7 @@ export function AuthPanel() {
             throw error;
           }
 
-          setFeedback(
-            "Account created. Check your inbox if email confirmation is enabled in Supabase."
-          );
+          setFeedback({ message: t.authPanel.successSignup, tone: "success" });
           return;
         }
 
@@ -61,102 +62,124 @@ export function AuthPanel() {
         const message =
           error instanceof Error
             ? error.message
-            : "Something went wrong while connecting to Supabase.";
+            : t.authPanel.genericError;
 
-        setFeedback(message);
+        setFeedback({ message, tone: "error" });
       }
     });
   }
 
   return (
-    <section className="card rounded-[2rem] p-6 sm:p-8">
-      <div className="flex gap-2 rounded-full border border-border bg-white/70 p-1">
+    <section className="auth-panel-shell">
+      <div className="auth-panel-header">
+        <div>
+          <p className="landing-section-kicker">
+            {isSignUp ? t.authPanel.createAccount : t.authPanel.signIn}
+          </p>
+          <h2 className="auth-panel-title">
+            {isSignUp
+              ? t.authPage.title
+              : t.authPage.eyebrow}
+          </h2>
+        </div>
+      </div>
+
+      <div className="auth-mode-switch">
         <button
-          className={`flex-1 rounded-full px-4 py-3 text-sm font-semibold transition-colors ${
+          className={`auth-mode-button ${
             mode === "sign-in"
-              ? "bg-accent text-[#f5efe4]"
-              : "text-muted hover:bg-white"
+              ? "auth-mode-button-active"
+              : ""
           }`}
           type="button"
           onClick={() => setMode("sign-in")}
         >
-          Sign in
+          {t.authPanel.signIn}
         </button>
         <button
-          className={`flex-1 rounded-full px-4 py-3 text-sm font-semibold transition-colors ${
+          className={`auth-mode-button ${
             mode === "sign-up"
-              ? "bg-accent text-[#f5efe4]"
-              : "text-muted hover:bg-white"
+              ? "auth-mode-button-active"
+              : ""
           }`}
           type="button"
           onClick={() => setMode("sign-up")}
         >
-          Create account
+          {t.authPanel.createAccount}
         </button>
       </div>
 
       <form className="mt-8 space-y-4" onSubmit={handleSubmit}>
         {isSignUp ? (
           <label className="block">
-            <span className="mb-2 block text-sm font-medium text-accent">
-              Full name
+            <span className="auth-input-label">
+              {t.authPanel.fullName}
             </span>
             <input
-              className="w-full rounded-2xl border border-border bg-white/80 px-4 py-3 outline-none transition-colors focus:border-accent"
+              className="auth-input-shell"
               type="text"
               value={fullName}
               onChange={(event) => setFullName(event.target.value)}
-              placeholder="Sugiono"
+              placeholder={t.authPanel.fullNamePlaceholder}
               required
             />
           </label>
         ) : null}
 
         <label className="block">
-          <span className="mb-2 block text-sm font-medium text-accent">
-            Email
+            <span className="auth-input-label">
+            {t.authPanel.email}
           </span>
           <input
-            className="w-full rounded-2xl border border-border bg-white/80 px-4 py-3 outline-none transition-colors focus:border-accent"
+            className="auth-input-shell"
             type="email"
             value={email}
             onChange={(event) => setEmail(event.target.value)}
-            placeholder="you@example.com"
+            placeholder={t.authPanel.emailPlaceholder}
             required
           />
         </label>
 
         <label className="block">
-          <span className="mb-2 block text-sm font-medium text-accent">
-            Password
+          <span className="auth-input-label">
+            {t.authPanel.password}
           </span>
           <input
-            className="w-full rounded-2xl border border-border bg-white/80 px-4 py-3 outline-none transition-colors focus:border-accent"
+            className="auth-input-shell"
             type="password"
             value={password}
             onChange={(event) => setPassword(event.target.value)}
-            placeholder="Minimum 6 characters"
+            placeholder={t.authPanel.passwordPlaceholder}
             minLength={6}
             required
           />
         </label>
 
         <button
-          className="inline-flex w-full items-center justify-center rounded-full bg-accent px-6 py-3 text-sm font-semibold text-[#f5efe4] disabled:cursor-not-allowed disabled:opacity-70"
+          className="auth-submit-button"
           type="submit"
           disabled={isPending}
         >
           {isPending
-            ? "Connecting..."
+            ? t.authPanel.connecting
             : isSignUp
-              ? "Create account"
-              : "Sign in"}
+              ? t.authPanel.createAccount
+              : t.authPanel.signIn}
         </button>
       </form>
 
-      <div className="mt-6 rounded-[1.5rem] border border-dashed border-border bg-white/60 p-4 text-sm leading-7 text-muted">
-        {feedback ??
-          "Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY in frontend/.env.local before testing auth."}
+      <div className={`auth-feedback-card auth-feedback-card-${feedback?.tone ?? "info"}`}>
+        <div className="panel-note-head">
+          <span className="panel-note-dot" />
+          <span className="panel-note-label">
+            {feedback?.tone === "success"
+              ? "Success"
+              : feedback?.tone === "error"
+                ? "Error"
+                : "Info"}
+          </span>
+        </div>
+        {feedback?.message ?? t.authPanel.defaultFeedback}
       </div>
     </section>
   );
